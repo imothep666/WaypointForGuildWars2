@@ -82,6 +82,11 @@ public sealed class Gw2Cache(string databasePath, string language = Gw2Language.
                     c_left REAL, c_top REAL, c_right REAL, c_bottom REAL,
                     m_left REAL, m_bottom REAL, m_right REAL, m_top REAL);
                 CREATE TABLE IF NOT EXISTS map_english (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
+                DROP TABLE IF EXISTS achievement_catalogue;
+                CREATE TABLE IF NOT EXISTS achievement_panel (
+                    ord INTEGER PRIMARY KEY, id INTEGER NOT NULL, name TEXT NOT NULL, name_en TEXT,
+                    category TEXT NOT NULL, icon TEXT, category_id INTEGER NOT NULL,
+                    grp TEXT NOT NULL, category_icon TEXT);
                 """;
             await command.ExecuteNonQueryAsync(ct);
 
@@ -143,8 +148,8 @@ public sealed class Gw2Cache(string databasePath, string language = Gw2Language.
         {
             clear.CommandText =
                 "DELETE FROM currencies; DELETE FROM maps; " +
-                "DELETE FROM map_detail; DELETE FROM continents; " +
-                $"DELETE FROM meta WHERE key = '{MapsComplete}';";
+                "DELETE FROM map_detail; DELETE FROM continents; DELETE FROM achievement_panel; " +
+                $"DELETE FROM meta WHERE key IN ('{MapsComplete}', '{AchievementsComplete}');";
             await clear.ExecuteNonQueryAsync(ct);
         }
 
@@ -176,9 +181,12 @@ public sealed class Gw2Cache(string databasePath, string language = Gw2Language.
             // existing id are effectively immutable; new ids arrive as additions, which is what
             // ItemCatalogue diffs for. A rename is rare enough to be worth a manual rebuild.
             clear.CommandText =
+                //
+                // The achievement catalogue too: a build is when new achievements arrive, and a
+                // goal somebody cannot find because the list predates it is the one they wanted.
                 "DELETE FROM currencies; DELETE FROM maps; DELETE FROM map_english; " +
-                "DELETE FROM map_detail; DELETE FROM continents; " +
-                $"DELETE FROM meta WHERE key = '{MapsComplete}';";
+                "DELETE FROM map_detail; DELETE FROM continents; DELETE FROM achievement_panel; " +
+                $"DELETE FROM meta WHERE key IN ('{MapsComplete}', '{AchievementsComplete}');";
             await clear.ExecuteNonQueryAsync(ct);
         }
 
@@ -457,6 +465,111 @@ public sealed class Gw2Cache(string databasePath, string language = Gw2Language.
 
     /// <summary>The meta key recording that <c>ids=all</c> has been stored and kept.</summary>
     private const string MapsComplete = "maps_all";
+
+    // --- achievement catalogue ---------------------------------------------
+
+    /// <summary>The meta key recording that the whole achievement catalogue has been stored.</summary>
+    /// <summary>
+    /// The flag for <c>achievement_panel</c>. Not "achievements_all", which an earlier catalogue
+    /// without the panel's groups set: that one is dropped, and its flag must not vouch for this.
+    /// </summary>
+    private const string AchievementsComplete = "achievements_panel";
+
+    /// <summary>
+    /// Whether every achievement has been stored. A flag rather than a count, for the reason
+    /// <see cref="HasAllMapsAsync"/> gives: a fill that stopped halfway is not a catalogue.
+    /// </summary>
+    public async Task<bool> HasAchievementCatalogueAsync(CancellationToken ct = default)
+    {
+        await InitializeAsync(ct);
+
+        await using var connection = await OpenAsync(ct);
+
+        return await ReadMetaAsync(connection, AchievementsComplete, ct) == "yes";
+    }
+
+    /// <summary>Every stored achievement, in the panel's order.</summary>
+    public async Task<List<AchievementEntry>> GetAchievementCatalogueAsync(CancellationToken ct = default)
+    {
+        await InitializeAsync(ct);
+
+        await using var connection = await OpenAsync(ct);
+        await using var command = connection.CreateCommand();
+        command.CommandText =
+            "SELECT id, name, name_en, category, icon, category_id, grp, category_icon " +
+            "FROM achievement_panel ORDER BY ord";
+
+        var entries = new List<AchievementEntry>();
+
+        await using var reader = await command.ExecuteReaderAsync(ct);
+
+        while (await reader.ReadAsync(ct))
+            entries.Add(new AchievementEntry(
+                reader.GetInt32(0),
+                reader.GetString(1),
+                reader.IsDBNull(2) ? null : reader.GetString(2),
+                reader.GetString(3),
+                reader.IsDBNull(4) ? null : reader.GetString(4),
+                reader.GetInt32(5),
+                reader.GetString(6),
+                reader.IsDBNull(7) ? null : reader.GetString(7)));
+
+        return entries;
+    }
+
+    /// <summary>The whole catalogue, replacing what was there, and the flag saying it is whole.</summary>
+    public async Task SaveAchievementCatalogueAsync(
+        IReadOnlyList<AchievementEntry> entries, CancellationToken ct = default)
+    {
+        if (entries.Count == 0) return;
+        await InitializeAsync(ct);
+
+        await using var connection = await OpenAsync(ct);
+        await using var transaction = await connection.BeginTransactionAsync(ct);
+
+        await using (var clear = connection.CreateCommand())
+        {
+            clear.CommandText = "DELETE FROM achievement_panel";
+            await clear.ExecuteNonQueryAsync(ct);
+        }
+
+        await using var command = connection.CreateCommand();
+        command.CommandText =
+            "INSERT INTO achievement_panel " +
+            "(ord, id, name, name_en, category, icon, category_id, grp, category_icon) " +
+            "VALUES ($ord, $id, $name, $english, $category, $icon, $categoryId, $group, $categoryIcon)";
+
+        var id = command.Parameters.Add("$id", SqliteType.Integer);
+        var name = command.Parameters.Add("$name", SqliteType.Text);
+        var english = command.Parameters.Add("$english", SqliteType.Text);
+        var category = command.Parameters.Add("$category", SqliteType.Text);
+        var icon = command.Parameters.Add("$icon", SqliteType.Text);
+        var ord = command.Parameters.Add("$ord", SqliteType.Integer);
+        var categoryId = command.Parameters.Add("$categoryId", SqliteType.Integer);
+        var group = command.Parameters.Add("$group", SqliteType.Text);
+        var categoryIcon = command.Parameters.Add("$categoryIcon", SqliteType.Text);
+
+        for (var i = 0; i < entries.Count; i++)
+        {
+            var entry = entries[i];
+
+            id.Value = entry.Id;
+            name.Value = entry.Name;
+            english.Value = (object?)entry.EnglishName ?? DBNull.Value;
+            category.Value = entry.Category;
+            icon.Value = (object?)entry.Icon ?? DBNull.Value;
+            ord.Value = i;
+            categoryId.Value = entry.CategoryId;
+            group.Value = entry.Group;
+            categoryIcon.Value = (object?)entry.CategoryIcon ?? DBNull.Value;
+
+            await command.ExecuteNonQueryAsync(ct);
+        }
+
+        await WriteMetaAsync(connection, AchievementsComplete, "yes", ct);
+
+        await transaction.CommitAsync(ct);
+    }
 
     /// <summary>One map by id, or null when this phone has never been told about it.</summary>
     public async Task<MapInfo?> GetMapAsync(int mapId, CancellationToken ct = default)
@@ -1178,6 +1291,9 @@ public sealed class Gw2Cache(string databasePath, string language = Gw2Language.
         var name = command.Parameters.Add("$name", SqliteType.Text);
         var description = command.Parameters.Add("$description", SqliteType.Text);
         var ord = command.Parameters.Add("$ord", SqliteType.Integer);
+        var categoryId = command.Parameters.Add("$categoryId", SqliteType.Integer);
+        var group = command.Parameters.Add("$group", SqliteType.Text);
+        var categoryIcon = command.Parameters.Add("$categoryIcon", SqliteType.Text);
         var icon = command.Parameters.Add("$icon", SqliteType.Text);
 
         foreach (var currency in currencies)

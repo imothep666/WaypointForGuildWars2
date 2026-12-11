@@ -87,7 +87,9 @@ public class FestivalTests
 
         Assert.True(calendar[0].IsOn);
         Assert.True(calendar[1].IsAnnounced);
-        Assert.Equal(new DateTime(2026, 12, 8), calendar[1].Next);
+        Assert.Equal(
+            Festivals.Shipped.Single(run => run.Festival.Key == "wintersday").Start.ToLocalTime().Date,
+            calendar[1].Next);
         Assert.All(calendar.Skip(2), entry => Assert.False(entry.IsAnnounced));
         Assert.Equal(new DateTime(2027, 1, 25), calendar[2].Next);
     }

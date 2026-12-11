@@ -9,7 +9,9 @@ namespace GuildWarsCompanion.ViewModels;
 /// <summary>
 /// One collection achievement's checklist, opened from the achievements list.
 /// </summary>
-public sealed partial class CollectionViewModel(AchievementService achievements, INavigator navigator, ISystemActions system) : BaseViewModel, IQueryTarget
+public sealed partial class CollectionViewModel(
+    AchievementService achievements, INavigator navigator, ISystemActions system, TestEvidence evidence)
+    : BaseViewModel, IQueryTarget
 {
     [ObservableProperty] private string? _title;
     [ObservableProperty] private string? _requirement;
@@ -58,6 +60,17 @@ public sealed partial class CollectionViewModel(AchievementService achievements,
 
         foreach (var row in view.Rows)
             Rows.Add(row);
+
+        // Where each one comes from is on the wiki, slower and elsewhere: the list is drawn first,
+        // and the rows the wiki speaks to gain a line when it answers.
+        var how = await achievements.HowToGetAsync(_id, ct);
+
+        // The game's own word comes first, being in the phone's language; the wiki fills the rest.
+        for (var i = 0; i < Rows.Count; i++)
+            if (!Rows[i].HasHow && how.TryGetValue(Rows[i].Index, out var text))
+                Rows[i] = Rows[i] with { How = text };
+
+        if (how.Count > 0) evidence.Saw("collection-how");
     });
 
     /// <summary>

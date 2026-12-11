@@ -1,0 +1,50 @@
+<shell:PageView xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:shell="using:GuildWarsCompanion.Ava.Shell"
+                xmlns:vm="using:GuildWarsCompanion.ViewModels"
+                xmlns:services="using:GuildWarsCompanion.Services"
+                xmlns:ui="using:GuildWarsCompanion.Ava.Ui"
+                x:Class="GuildWarsCompanion.Ava.Views.AchievementCategoryView"
+                x:DataType="vm:AchievementCategoryViewModel"
+                PageTitle="{Binding Title}">
+
+    <RefreshContainer RefreshRequested="OnPullRefresh">
+        <ScrollViewer>
+            <StackPanel Margin="0,12,0,24">
+                <StackPanel Margin="20,0,20,10" Spacing="8">
+                    <TextBlock Text="{Binding Reading}" IsVisible="{Binding Reading, Converter={x:Static ObjectConverters.IsNotNull}}"
+                               Classes="caption" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Summary}" Classes="caption"
+                               IsVisible="{Binding Summary, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <TextBlock Text="{Binding Notice}" IsVisible="{Binding HasNotice}" Classes="caption"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Classes="error" />
+                </StackPanel>
+
+                <!-- In the game's order; each opens its guide, to pin as a goal. -->
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="services:FoundAchievement">
+                            <Button Classes="row" Click="OnFoundClicked">
+                                <Grid ColumnDefinitions="4,Auto,*" RowDefinitions="Auto,Auto" Margin="20,0"
+                                      MinHeight="62">
+                                    <!-- Brass while it is still to do; quiet once done. -->
+                                    <Border Grid.RowSpan="2"
+                                            Background="{Binding EdgeColor, Converter={x:Static ui:Paint.Brush}}" />
+                                    <Image Grid.RowSpan="2" Grid.Column="1" ui:WebImage.Url="{Binding IconUrl}"
+                                           IsVisible="{Binding HasIcon}" Width="32" Height="32"
+                                           VerticalAlignment="Center" Margin="12,0,0,0" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Name}" Margin="14,12,10,0"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Under}"
+                                               Classes="caption small" Margin="14,2,10,12"
+                                               TextTrimming="CharacterEllipsis" />
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </RefreshContainer>
+</shell:PageView>

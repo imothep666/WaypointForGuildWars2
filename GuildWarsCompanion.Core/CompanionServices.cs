@@ -71,6 +71,9 @@ public static class CompanionServices
         services.AddSingleton<FestivalSource>();
         services.AddSingleton<MetaReminderStore>();
         services.AddSingleton<AchievementService>();
+        services.AddSingleton<AchievementCatalogue>();
+        services.AddSingleton<AchievementWiki>();
+        services.AddSingleton<AchievementGuideService>();
         services.AddSingleton<CraftingService>();
         services.AddSingleton<StandingService>();
         services.AddSingleton<EmoteService>();
@@ -175,6 +178,9 @@ public static class CompanionServices
         services.AddTransient<CharacterViewModel>();
         services.AddTransient<ItemViewModel>();
         services.AddTransient<CollectionViewModel>();
+        services.AddTransient<AchievementViewModel>();
+        services.AddTransient<AchievementCategoriesViewModel>();
+        services.AddTransient<AchievementCategoryViewModel>();
         services.AddSingleton<MaterialsViewModel>();
         services.AddSingleton<FindViewModel>();
         services.AddSingleton<SettingsViewModel>();

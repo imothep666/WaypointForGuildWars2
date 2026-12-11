@@ -12,7 +12,9 @@ namespace GuildWarsCompanion.Services;
 /// not. Without the catalogue a goal counts only itself, and says why. Holdings are counted, not
 /// priced; see <see cref="StorageService.CountAsync"/>.
 /// </summary>
-public sealed class GoalService(GoalStore store, Gw2Cache cache, StorageService storage, ItemLookup items, Gw2Client client)
+public sealed class GoalService(
+    GoalStore store, Gw2Cache cache, StorageService storage, ItemLookup items, Gw2Client client,
+    AchievementGuideService achievements)
 {
     /// <summary>How many recipes one goal may read from the catalogue. Local and cheap, but a
     /// cycle in the data must still end.</summary>
@@ -21,21 +23,29 @@ public sealed class GoalService(GoalStore store, Gw2Cache cache, StorageService 
     /// <summary>See <see cref="GoalStore.Version"/>.</summary>
     public int Version => store.Version;
 
-    /// <summary>Null when nothing is pinned, so Today shows no empty section.</summary>
+    /// <summary>
+    /// Items first, then achievements, each in the order pinned. Null when nothing is pinned, so
+    /// Today shows no empty section.
+    /// </summary>
     public async Task<IReadOnlyList<TodayRow>?> RowsAsync(CancellationToken ct = default)
     {
-        if (await CountAsync(ct) is not { } counted) return null;
-
         var rows = new List<TodayRow>();
 
-        foreach (var (goal, count) in counted.Goals)
-            rows.Add(new TodayRow(
-                Title(goal),
-                count.InHand, count.Total,
-                await CaptionAsync(count, counted.Catalogue, counted.Unreadable, ct),
-                Route: $"item?id={goal.ItemId}"));
+        if (await CountAsync(ct) is { } counted)
+        {
+            foreach (var (goal, count) in counted.Goals)
+                rows.Add(new TodayRow(
+                    Title(goal),
+                    count.InHand, count.Total,
+                    await CaptionAsync(count, counted.Catalogue, counted.Unreadable, ct),
+                    Route: $"item?id={goal.ItemId}"));
+        }
 
-        return rows;
+        var pinned = await store.ListAchievementsAsync(ct);
+
+        if (pinned.Count > 0) rows.AddRange(await achievements.GoalRowsAsync(pinned, ct));
+
+        return rows.Count == 0 ? null : rows;
     }
 
     /// <summary>

@@ -17,10 +17,10 @@ public sealed record AchievementRow(
     public bool HasRequirement => !string.IsNullOrWhiteSpace(Requirement);
 
     /// <summary>
-    /// Only collections name what they are made of, so only those rows lead anywhere. The
-    /// hint marks which ones, rather than leaving taps to be discovered by trial.
+    /// Collections name what they are made of; their guide leads on to the checklist, and the
+    /// row says so.
     /// </summary>
-    public string ChecklistHint => HasChecklist ? L.T("tap for the checklist") : string.Empty;
+    public string ChecklistHint => HasChecklist ? L.T("has a checklist") : string.Empty;
 }
 
 /// <summary>What the screen shows, and what it is a slice of.</summary>
@@ -33,9 +33,12 @@ internal sealed record Named(int Id, string Name, string? Icon);
 /// <summary>One entry of a collection, named and ticked.</summary>
 public sealed record CollectionRow(
     string Name, string Kind, bool Done, bool ShowKind, string? IconUrl = null,
-    int? ItemId = null)
+    int? ItemId = null, int Index = -1, string? How = null)
 {
     public bool HasIcon => !string.IsNullOrWhiteSpace(IconUrl);
+
+    /// <summary>Where the wiki says it comes from, once that has been read.</summary>
+    public bool HasHow => !string.IsNullOrWhiteSpace(How);
 
     /// <summary>
     /// Items have a page in the app — what it is, where yours are, what it crafts into.
@@ -86,7 +89,7 @@ public sealed record CollectionView(
 /// Doing it the other way round would mean forty requests to answer one screen.
 /// </summary>
 public sealed class AchievementService(
-    Gw2Client client, OfflineReader offline, ItemLookup items)
+    Gw2Client client, OfflineReader offline, ItemLookup items, AchievementWiki wiki)
 {
     /// <summary>
     /// Enough to scroll, few enough to read. Also one bulk request, since the id ceiling is
@@ -166,7 +169,7 @@ public sealed class AchievementService(
             .ToList();
 
         var rows = entries
-            .Select(entry => ShowEntry(bits[entry.Index], names, entry.Done, mixed))
+            .Select(entry => ShowEntry(bits[entry.Index], names, entry.Done, mixed) with { Index = entry.Index })
             .ToList();
 
         return new CollectionView(
@@ -175,8 +178,91 @@ public sealed class AchievementService(
                 detail.Requirement, account?.Max ?? entries.Count)),
             Collection.Summarise(entries),
             rows,
-            L.T("Still needed first. Tap an item for its page, anything else for the wiki — the " +
-                "API names every entry but never says where one comes from."));
+            L.T("Still needed first. Under each name, where it comes from: the game's own words, or " +
+                "the wiki's in English where the game says nothing. Tap an item for its page, anything " +
+                "else for the wiki."));
+    }
+
+    /// <summary>
+    /// Where each entry of a collection comes from, by its position in the achievement's bit
+    /// array, as the wiki's collection table says. Empty when the wiki has no table, or no
+    /// connection and nothing kept.
+    ///
+    /// The wiki writes in English and the phone may not, so the entries are named again in
+    /// English — items, skins and miniatures from their own endpoints, steps from the English
+    /// achievement — and matched by name, never by position: the wiki's table is in its editors'
+    /// order, which only usually is the game's.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<int, string>> HowToGetAsync(int id, CancellationToken ct = default)
+    {
+        Achievement? english;
+        try
+        {
+            english = (await client.GetEnglishAchievementsAsync([id], ct)).FirstOrDefault();
+        }
+        catch (Gw2ApiException)
+        {
+            return new Dictionary<int, string>();
+        }
+
+        if (english?.Bits is not { Count: > 0 } bits) return new Dictionary<int, string>();
+
+        if (await wiki.GetAsync(id, english.Name, ct) is not { Entries: { Count: > 0 } entries })
+            return new Dictionary<int, string>();
+
+        var how = new Dictionary<string, string>();
+        foreach (var entry in entries)
+            if (entry.How is { Length: > 0 } text)
+                how.TryAdd(AchievementWiki.MatchKey(entry.Name), text);
+
+        if (how.Count == 0) return new Dictionary<int, string>();
+
+        var names = await EnglishBitNamesAsync(bits, ct);
+        var found = new Dictionary<int, string>();
+
+        for (var index = 0; index < bits.Count; index++)
+        {
+            var bit = bits[index];
+            var name = bit.Id is { } bitId
+                ? names.GetValueOrDefault((bit.Type ?? string.Empty, bitId))
+                : bit.Text is { Length: > 0 } text ? text : null;
+
+            if (name is not null && how.TryGetValue(AchievementWiki.MatchKey(name), out var source))
+                found[index] = source;
+        }
+
+        return found;
+    }
+
+    /// <summary>The English names of a collection's items, skins and miniatures.</summary>
+    private async Task<Dictionary<(string, int), string>> EnglishBitNamesAsync(
+        IReadOnlyList<AchievementBit> bits, CancellationToken ct)
+    {
+        var names = new Dictionary<(string, int), string>();
+
+        List<int> Ids(string type) => bits.Where(b => b.Type == type && b.Id is not null)
+            .Select(b => b.Id!.Value).Distinct().ToList();
+
+        try
+        {
+            if (Ids("Item") is { Count: > 0 } itemIds)
+                foreach (var item in await client.GetEnglishItemsAsync(itemIds, ct))
+                    names[("Item", item.Id)] = item.Name;
+
+            if (Ids("Skin") is { Count: > 0 } skinIds)
+                foreach (var skin in await client.GetSkinsAsync(skinIds, ct, Gw2Language.English))
+                    names[("Skin", skin.Id)] = skin.Name;
+
+            if (Ids("Minipet") is { Count: > 0 } miniIds)
+                foreach (var mini in await client.GetMinisAsync(miniIds, ct, Gw2Language.English))
+                    names[("Minipet", mini.Id)] = mini.Name;
+        }
+        catch (Gw2ApiException)
+        {
+            // What was named before the failure still matches.
+        }
+
+        return names;
     }
 
     /// <summary>
@@ -202,16 +288,22 @@ public sealed class AchievementService(
             ? names.GetValueOrDefault((bit.Type ?? string.Empty, bitId))
             : null;
 
-        var name = bit.Text is { Length: > 0 } text
-            ? text
-            : found?.Name ?? (bit.Id is { } id
-                ? $"{CollectionRow.KindName(kind)} {id}"
-                : CollectionRow.KindName(kind));
+        var text = bit.Text is { Length: > 0 } written ? written.Trim() : null;
+
+        // An item, skin or miniature with text carries the game's own word on where it comes
+        // from — "Gathered from jade shards around Lake Doric" — in the phone's language. The
+        // thing's name is the row; that is the line under it. Only a plain step is its text.
+        var name = found?.Name
+                   ?? (bit.Id is null ? text : null)
+                   ?? (bit.Id is { } id ? $"{CollectionRow.KindName(kind)} {id}" : CollectionRow.KindName(kind));
+
+        var how = text is not null && text != name ? text : null;
 
         return new CollectionRow(
             name, kind, done, showKind, found?.Icon,
             // Only real items have a page to open; a skin id would open the wrong one.
-            bit.Type == "Item" ? bit.Id : null);
+            bit.Type == "Item" ? bit.Id : null,
+            How: how);
     }
 
     /// <summary>

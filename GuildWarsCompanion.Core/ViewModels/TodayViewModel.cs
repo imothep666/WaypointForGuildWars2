@@ -259,7 +259,8 @@ public sealed partial class TodayViewModel(
         {
             if (await goals.RowsAsync(ct) is not { } rows) return null;
 
-            evidence.Saw("goal-pin");
+            if (rows.Any(row => row.Route?.StartsWith("item?") == true)) evidence.Saw("goal-pin");
+            if (rows.Any(row => row.Route?.StartsWith("achievement?") == true)) evidence.Saw("achievement-goal");
 
             return new TodaySection(L.T("Goals"), TodaySummary.Of(rows), rows.OrderBy(row => row.IsComplete), GoalsKey);
         }

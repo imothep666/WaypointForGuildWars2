@@ -1,0 +1,57 @@
+<shell:PageView xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:shell="using:GuildWarsCompanion.Ava.Shell"
+                xmlns:vm="using:GuildWarsCompanion.ViewModels"
+                xmlns:services="using:GuildWarsCompanion.Services"
+                xmlns:ui="using:GuildWarsCompanion.Ava.Ui"
+                x:Class="GuildWarsCompanion.Ava.Views.AchievementCategoriesView"
+                x:DataType="vm:AchievementCategoriesViewModel">
+
+    <RefreshContainer RefreshRequested="OnPullRefresh">
+        <ScrollViewer>
+            <StackPanel Margin="0,12,0,24">
+                <StackPanel Margin="20,0" Spacing="8">
+                    <TextBlock Text="{Binding Reading}" IsVisible="{Binding Reading, Converter={x:Static ObjectConverters.IsNotNull}}"
+                               Classes="caption" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Notice}" IsVisible="{Binding HasNotice}" Classes="caption"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Classes="error" />
+                </StackPanel>
+
+                <!-- The panel as the game lays it out: each group a heading, its categories under it. -->
+                <ItemsControl ItemsSource="{Binding Groups}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="services:CategoryGroup">
+                            <StackPanel Margin="0,10,0,6">
+                                <TextBlock Text="{Binding Heading}" Classes="heading"
+                                           Margin="20,8,20,6" TextWrapping="Wrap" />
+                                <ItemsControl ItemsSource="{Binding Categories}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="services:CategoryRow">
+                                            <Button Classes="row" Click="OnCategoryClicked">
+                                                <Grid ColumnDefinitions="4,Auto,*" RowDefinitions="Auto,Auto"
+                                                      Margin="20,0" MinHeight="58">
+                                                    <!-- Brass while some of it is still to do. -->
+                                                    <Border Grid.RowSpan="2"
+                                                            Background="{Binding EdgeColor, Converter={x:Static ui:Paint.Brush}}" />
+                                                    <Image Grid.RowSpan="2" Grid.Column="1"
+                                                           ui:WebImage.Url="{Binding IconUrl}"
+                                                           IsVisible="{Binding HasIcon}" Width="32" Height="32"
+                                                           VerticalAlignment="Center" Margin="12,0,0,0" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Name}" Margin="14,11,10,0"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Under}"
+                                                               Classes="caption small" Margin="14,2,10,11" />
+                                                </Grid>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </RefreshContainer>
+</shell:PageView>

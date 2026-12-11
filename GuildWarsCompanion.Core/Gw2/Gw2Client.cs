@@ -378,12 +378,14 @@ public sealed class Gw2Client(HttpClient http)
         GetBulkAsync("pvp/amulets", ids, Gw2JsonContext.Default.ListPvpAmulet, ct);
 
     /// <summary>Skin names, for the collections that are made of them.</summary>
-    public Task<List<Skin>> GetSkinsAsync(IEnumerable<int> ids, CancellationToken ct = default) =>
-        GetBulkAsync("skins", ids, Gw2JsonContext.Default.ListSkin, ct);
+    public Task<List<Skin>> GetSkinsAsync(
+        IEnumerable<int> ids, CancellationToken ct = default, string? language = null) =>
+        GetBulkAsync("skins", ids, Gw2JsonContext.Default.ListSkin, ct, language);
 
     /// <summary>Miniature names, likewise.</summary>
-    public Task<List<Mini>> GetMinisAsync(IEnumerable<int> ids, CancellationToken ct = default) =>
-        GetBulkAsync("minis", ids, Gw2JsonContext.Default.ListMini, ct);
+    public Task<List<Mini>> GetMinisAsync(
+        IEnumerable<int> ids, CancellationToken ct = default, string? language = null) =>
+        GetBulkAsync("minis", ids, Gw2JsonContext.Default.ListMini, ct, language);
 
     /// <summary>Names and tiers, fetched only for the achievements actually on screen.</summary>
     public Task<List<Achievement>> GetAchievementsAsync(
@@ -398,6 +400,59 @@ public sealed class Gw2Client(HttpClient http)
     public Task<List<Achievement>> GetEnglishAchievementsAsync(
         IEnumerable<int> ids, CancellationToken ct = default) =>
         GetBulkAsync("achievements", ids, Gw2JsonContext.Default.ListAchievement, ct, Gw2Language.English);
+
+    /// <summary>Every achievement id there is, about 8,600, in one request.</summary>
+    public Task<List<int>> GetAchievementIdsAsync(CancellationToken ct = default) =>
+        GetAsync("achievements", Gw2JsonContext.Default.ListInt32, ct);
+
+    /// <summary>
+    /// One page of two hundred achievements, in <paramref name="language"/> or the client's own.
+    ///
+    /// Pages rather than lists of ids, for the whole catalogue: a page's address is the same for
+    /// everybody, so the API's cache often has it ready, while a list of ids is new every time.
+    /// Measured: about three seconds for two hundred by id, and a fifth of a second for a page
+    /// somebody else asked for lately.
+    /// </summary>
+    public Task<List<Achievement>> GetAchievementPageAsync(
+        int page, string? language = null, CancellationToken ct = default) =>
+        GetAsync($"achievements?page={page}&page_size={MaxIdsPerRequest}",
+            Gw2JsonContext.Default.ListAchievement, ct, language);
+
+    /// <summary>
+    /// Every heading of the achievement panel, with what is under each.
+    ///
+    /// Two pages rather than <c>ids=all</c>: that took thirteen seconds when measured, and the
+    /// client gives up at twenty. The pages took a fifth of a second each.
+    /// </summary>
+    public async Task<List<AchievementCategory>> GetAchievementCategoriesAsync(CancellationToken ct = default)
+    {
+        var categories = new List<AchievementCategory>();
+
+        for (var page = 0; ; page++)
+        {
+            List<AchievementCategory> batch;
+            try
+            {
+                batch = await GetAsync($"achievements/categories?page={page}&page_size={MaxIdsPerRequest}",
+                    Gw2JsonContext.Default.ListAchievementCategory, ct);
+            }
+            catch (Gw2ApiException ex) when (page > 0 && ex.Kind is Gw2ErrorKind.BadRequest or Gw2ErrorKind.NotFound)
+            {
+                // Past the last page, when the last one happened to be exactly full.
+                break;
+            }
+
+            categories.AddRange(batch);
+
+            if (batch.Count < MaxIdsPerRequest) break;
+        }
+
+        return categories;
+    }
+
+    /// <summary>The panel's top level, General to Historical. One request.</summary>
+    public Task<List<AchievementGroup>> GetAchievementGroupsAsync(CancellationToken ct = default) =>
+        GetAsync("achievements/groups?ids=all", Gw2JsonContext.Default.ListAchievementGroup, ct);
 
     /// <summary>The fractal dailies, today's and tomorrow's. Unauthenticated; changes at the
     /// daily reset.</summary>

@@ -170,6 +170,28 @@ public static class TestPlan
             "The map is named in German above the compass and in Today's \"in …\" line."),
         new("lang-mastery", "Language",
             "Open the mastery plan with points to spend.",
-            "Tracks your points cover are still marked as affordable.")
+            "Tracks your points cover are still marked as affordable."),
+
+        new("achievement-search", "Achievement goals",
+            "On Achievements, type \"explorer\" into the search box the first time.",
+            "\"Reading every achievement once — … of …\" counts up, then the results list with category and progress. A second search is instant, also offline.", Auto: true),
+        new("achievement-english", "Achievement goals",
+            "With the phone in German, search Achievements for an English name such as \"Maguuma Explorer\".",
+            "The achievement comes up under its German name."),
+        new("achievement-guide", "Achievement goals",
+            "Open a search result you have not started, and one from the closest list.",
+            "Its page: requirement, progress (\"Not started\" or \"… of …\"), tiers, rewards, and what has to come first. Each prerequisite opens its own page."),
+        new("achievement-wiki", "Achievement goals",
+            "Open a collection with a page of its own on the wiki, such as Lake Doric Master.",
+            "Under GUIDE: the wiki's opening paragraph and one row per item saying where it comes from. OPEN ON THE WIKI lands on that page.", Auto: true),
+        new("collection-how", "Achievement goals",
+            "Open the checklist of a collection with its own wiki page, such as Lake Doric Master, with the phone in German.",
+            "A moment after the list appears, rows gain a line in English saying where the entry comes from (\"Bought from Lieutenant Bran in Doric's Landing\").", Auto: true),
+        new("achievement-browse", "Achievement goals",
+            "On Achievements tap BROWSE BY CATEGORY, then a category, then an achievement.",
+            "The panel's groups and categories as in the game, each with how many are done; a category lists its achievements in the game's order, and one opens its guide.", Auto: true),
+        new("achievement-goal", "Achievement goals",
+            "On an achievement's page, tap PIN AS GOAL, then open Today.",
+            "The achievement is under Goals with its progress and what is left. Tapping it opens its page again.", Auto: true)
     ];
 }

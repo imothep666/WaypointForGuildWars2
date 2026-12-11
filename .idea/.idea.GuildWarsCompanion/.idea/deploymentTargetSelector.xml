@@ -2,7 +2,7 @@
 <project version="4">
   <component name="deploymentTargetSelector">
     <selectionStates>
-      <SelectionState runConfigName="GuildWarsCompanion">
+      <SelectionState runConfigName="GuildWarsCompanion.Avalonia.Android">
         <option name="selectionMode" value="DROPDOWN" />
       </SelectionState>
     </selectionStates>

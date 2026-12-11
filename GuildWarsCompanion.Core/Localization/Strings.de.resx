@@ -2108,8 +2108,8 @@
   <data name="still needed" xml:space="preserve">
     <value>fehlt noch</value>
   </data>
-  <data name="Still needed first. Tap an item for its page, anything else for the wiki — the API names every entry but never says where one comes from." xml:space="preserve">
-    <value>Fehlendes zuerst. Tippe auf einen Gegenstand für seine Seite, auf alles andere für das Wiki – die API nennt jeden Eintrag, sagt aber nie, woher er kommt.</value>
+  <data name="Still needed first. Under each name, where it comes from: the game's own words, or the wiki's in English where the game says nothing. Tap an item for its page, anything else for the wiki." xml:space="preserve">
+    <value>Fehlendes zuerst. Unter jedem Namen steht, woher er kommt: mit den Worten des Spiels, oder auf Englisch aus dem Wiki, wo das Spiel nichts sagt. Tippe auf einen Gegenstand für seine Seite, auf alles andere für das Wiki.</value>
   </data>
   <data name="STOP" xml:space="preserve">
     <value>STOPP</value>
@@ -2155,9 +2155,6 @@
   </data>
   <data name="Tap a skill to read what it does." xml:space="preserve">
     <value>Tippe auf eine Fertigkeit, um zu lesen, was sie bewirkt.</value>
-  </data>
-  <data name="tap for the checklist" xml:space="preserve">
-    <value>tippen für die Checkliste</value>
   </data>
   <data name="Tell me when I can buy it (sell price falls). Off: when it is worth selling (buy price rises)." xml:space="preserve">
     <value>Sag mir Bescheid, wenn ich es kaufen kann (Verkaufspreis fällt). Aus: wenn sich der Verkauf lohnt (Kaufpreis steigt).</value>
@@ -3691,5 +3688,131 @@
   </data>
   <data name="Dates come from the Guild Wars 2 Wiki once ArenaNet has announced them, usually a week or two ahead. Until then a festival shows when it ran in past years." xml:space="preserve">
     <value>Die Termine stammen aus dem Guild Wars 2 Wiki, sobald ArenaNet sie angekündigt hat, meist ein, zwei Wochen vorher. Bis dahin zeigt ein Festival, wann es in den Vorjahren lief.</value>
+  </data>
+  <data name="ACHIEVEMENT" xml:space="preserve">
+    <value>ERFOLG</value>
+  </data>
+  <data name="Find any achievement" xml:space="preserve">
+    <value>Beliebigen Erfolg suchen</value>
+  </data>
+  <data name="CHECKLIST" xml:space="preserve">
+    <value>CHECKLISTE</value>
+  </data>
+  <data name="FIRST" xml:space="preserve">
+    <value>ZUERST</value>
+  </data>
+  <data name="TIERS" xml:space="preserve">
+    <value>STUFEN</value>
+  </data>
+  <data name="OPEN ON THE WIKI" xml:space="preserve">
+    <value>IM WIKI ÖFFNEN</value>
+  </data>
+  <data name="No connection, and the achievement list has not been read yet. Search once with a connection and it works offline from then on." xml:space="preserve">
+    <value>Keine Verbindung, und die Erfolgsliste wurde noch nicht gelesen. Suche einmal mit Verbindung, danach funktioniert es auch offline.</value>
+  </data>
+  <data name="The achievement list could not be read — {0}" xml:space="preserve">
+    <value>Die Erfolgsliste konnte nicht gelesen werden — {0}</value>
+  </data>
+  <data name="Done · repeated {0:N0} times" xml:space="preserve">
+    <value>Erledigt · {0:N0}-mal wiederholt</value>
+  </data>
+  <data name="Progress needs an API key with the 'progression' permission." xml:space="preserve">
+    <value>Für den Fortschritt braucht es einen API-Schlüssel mit der Berechtigung „progression“.</value>
+  </data>
+  <data name="Not started · 0 of {0:N0}" xml:space="preserve">
+    <value>Nicht begonnen · 0 von {0:N0}</value>
+  </data>
+  <data name="Not started" xml:space="preserve">
+    <value>Nicht begonnen</value>
+  </data>
+  <data name="{0:N0} · +{1} AP" xml:space="preserve">
+    <value>{0:N0} · +{1} EP</value>
+  </data>
+  <data name="not started" xml:space="preserve">
+    <value>nicht begonnen</value>
+  </data>
+  <data name="needs the 'progression' permission" xml:space="preserve">
+    <value>braucht die Berechtigung „progression“</value>
+  </data>
+  <data name="Done — unpin it on its page" xml:space="preserve">
+    <value>Erledigt — auf seiner Seite lösen</value>
+  </data>
+  <data name="not started yet" xml:space="preserve">
+    <value>noch nicht begonnen</value>
+  </data>
+  <data name="Mastery point · {0}" xml:space="preserve">
+    <value>Beherrschungspunkt · {0}</value>
+  </data>
+  <data name="Title: {0}" xml:space="preserve">
+    <value>Titel: {0}</value>
+  </data>
+  <data name="has a checklist" xml:space="preserve">
+    <value>hat eine Checkliste</value>
+  </data>
+  <data name="Reading every achievement once — {0} of {1}…" xml:space="preserve">
+    <value>Alle Erfolge werden einmalig gelesen — {0} von {1}…</value>
+  </data>
+  <data name="Reading every achievement once…" xml:space="preserve">
+    <value>Alle Erfolge werden einmalig gelesen…</value>
+  </data>
+  <data name="No achievement by that name. Dailies and historical ones are not listed." xml:space="preserve">
+    <value>Kein Erfolg mit diesem Namen. Tägliche und historische Erfolge sind nicht aufgeführt.</value>
+  </data>
+  <data name="{0} match — showing the first {1}. Type more of the name." xml:space="preserve">
+    <value>{0} passen — die ersten {1} werden gezeigt. Tippe mehr vom Namen.</value>
+  </data>
+  <data name="1 achievement." xml:space="preserve">
+    <value>1 Erfolg.</value>
+  </data>
+  <data name="{0} achievements." xml:space="preserve">
+    <value>{0} Erfolge.</value>
+  </data>
+  <data name="Reading the wiki…" xml:space="preserve">
+    <value>Das Wiki wird gelesen…</value>
+  </data>
+  <data name="The wiki could not be reached, and nothing was kept from an earlier visit." xml:space="preserve">
+    <value>Das Wiki war nicht erreichbar, und von einem früheren Besuch ist nichts gespeichert.</value>
+  </data>
+  <data name="From the Guild Wars 2 Wiki, in English." xml:space="preserve">
+    <value>Aus dem Guild Wars 2 Wiki, auf Englisch.</value>
+  </data>
+  <data name="The wiki has no guide text for this one — the page itself may still help." xml:space="preserve">
+    <value>Das Wiki hat hierzu keinen Anleitungstext — die Seite selbst hilft vielleicht trotzdem.</value>
+  </data>
+  <data name="No such achievement." xml:space="preserve">
+    <value>Diesen Erfolg gibt es nicht.</value>
+  </data>
+  <data name="The API does not know this achievement any more." xml:space="preserve">
+    <value>Die API kennt diesen Erfolg nicht mehr.</value>
+  </data>
+  <data name="BY CATEGORY" xml:space="preserve">
+    <value>NACH KATEGORIE</value>
+  </data>
+  <data name="CATEGORY" xml:space="preserve">
+    <value>KATEGORIE</value>
+  </data>
+  <data name="BROWSE BY CATEGORY" xml:space="preserve">
+    <value>NACH KATEGORIE STÖBERN</value>
+  </data>
+  <data name="1 achievement" xml:space="preserve">
+    <value>1 Erfolg</value>
+  </data>
+  <data name="{0:N0} achievements" xml:space="preserve">
+    <value>{0:N0} Erfolge</value>
+  </data>
+  <data name="{0:N0} of {1:N0} done" xml:space="preserve">
+    <value>{0:N0} von {1:N0} geschafft</value>
+  </data>
+  <data name="Pull down to read the achievement panel." xml:space="preserve">
+    <value>Zieh nach unten, um das Erfolgsfenster zu lesen.</value>
+  </data>
+  <data name="The achievement panel could not be read." xml:space="preserve">
+    <value>Das Erfolgsfenster konnte nicht gelesen werden.</value>
+  </data>
+  <data name="Nothing under this heading." xml:space="preserve">
+    <value>Unter dieser Überschrift steht nichts.</value>
+  </data>
+  <data name="The game no longer lists this category." xml:space="preserve">
+    <value>Das Spiel führt diese Kategorie nicht mehr.</value>
   </data>
 </root>

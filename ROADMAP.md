@@ -2607,9 +2607,9 @@ every place is what makes the search possible.
 ### Collection checklists
 
 Achievements of type `ItemSet` carry a `bits` array naming every entry, so a collection can say
-*what is still missing* instead of "40 of 51". Tapping such a row on Achievements opens
-`collection?id=`; rows that only count something stay put, and say so with a "tap for the
-checklist" hint on the ones that do lead somewhere.
+*what is still missing* instead of "40 of 51". The checklist is `collection?id=`, reached from
+the achievement's guide page (see *Achievement goals* below); rows on Achievements that lead to
+one say "has a checklist".
 
 Two traps, both confirmed against the live API and on the phone:
 
@@ -2639,6 +2639,66 @@ opens the article, *Getting there* section and all.
 
 **What the API still will not say:** where any of it comes from. The screen says so rather than
 implying the list is a route.
+
+---
+
+### Achievement goals
+
+Built. The closest-to-finishing list only reaches what has been started. Achievements now has a
+search box over **every** achievement, and every row — closest or found — opens a guide page,
+`achievement?id=`, that can be pinned to Today.
+
+- **The catalogue** (`AchievementCatalogue`) is read the first time somebody searches: the
+  panel's groups and categories, then every achievement by page, six requests at a time, and on
+  a phone in another language every page again in English. About 90 requests and 30 seconds,
+  measured; the box counts them up. Kept in `Gw2Cache` and dropped when the build or the language
+  changes, which is when new achievements arrive. Daily and Historical groups, `Daily`/`Weekly`/
+  `Monthly` flags, and the thousands the API still serves under no heading are left out: each is
+  a goal that cannot be had.
+- **Pages, not id lists.** Two hundred by id took about three seconds every time; a page took the
+  same the first time and a fifth of a second when somebody else had asked for it lately. The
+  category list as `ids=all` once took over twenty seconds and hit the client's timeout; as two
+  pages it takes well under one. Every request of the fill is tried twice.
+- **The guide page** (`AchievementGuideService`): requirement with the tier's number spliced in,
+  flavour text, where the account stands ("Not started", "40 of 100 · 60 to go", "Done"), the
+  tiers with reached ones quiet, rewards (items open their page; mastery points by region; titles
+  by name), and the achievements that must come first, each opening its own guide. Collections
+  lead on to their checklist.
+- **The wiki's how** (`AchievementWiki`), English always, kept as a snapshot for offline. Three
+  shapes, all checked against live pages: a row on a category page, found by its `id` (gives the
+  description and the editors' `notes`); a page of its own (its first paragraph, and one line per
+  `Objectives table row` or `collection table row` — "Chest 1 — First Level: up some ramps");
+  and a redirect to a heading of a bigger page (Maguuma Explorer lands on Maguuma Jungle's
+  "Maguuma Explorer achievement" section, which lists the areas most often missed). A category
+  row naming `page =` is followed there.
+- **Goals on Today.** Pinned achievements sit in `GoalStore`'s own table beside the item goals and
+  show in the same Goals section, measured against the last tier: the goal is to finish it.
+
+**Where each entry comes from, on the checklist.** Item, skin and miniature entries often carry
+`text` beside their id, and that text is the game's own word on where the thing comes from ("Wird
+von Blutsteinverrückten Zentauren abgeworfen"), in the phone's language. The checklist used to
+show it *instead of* the name; now the name is the row and the text is the line under it. Where
+the game says nothing, the wiki's collection table fills in, matched by English name with the
+wiki's bracketed disambiguation dropped ("White Mantle Elite Guard Mask (heavy skin)"), never by
+position. Seen on the phone: every one of Lake Doric Master's sixteen rows says where.
+
+**German requirements leave their gap differently.** Not a double space but " -mal" ("Baut in der
+Domäne Istan -mal Erz ab.", 124 of them) or " ." at the end (8). Both now take the number.
+
+**Browse by category.** For a goal without a name yet: BROWSE BY CATEGORY under the search box
+lists the game's panel, group by group, each category saying how many of its achievements are
+done, and a category lists its achievements in the game's order. It reads the same catalogue as
+the search, which now keeps each achievement's group and category id (table `achievement_panel`,
+replacing `achievement_catalogue`, so the first browse or search after updating reads the list
+again). An achievement under two headings is in both, and the search offers it once.
+
+**A redirect to something else gives no text.** "Stilikone" in Fundamentals is a new Hall of
+Monuments achievement whose English name, Fashion Forward, the wiki redirects to
+"Fashion#Fashion Forward" — a heading the Fashion page does not have; the page is about the hero
+panel's tab. The guide used to show that page's opening. Now a redirect to a heading that is not
+there, or to a page with no achievement box, shows no text and links to the wiki's search for the
+name instead. Redirects to a category page's table row, to a heading that is there, and pages
+reached by their own name read as before.
 
 ---
 

@@ -150,6 +150,14 @@ public class AchievementProgressTests
     }
 
     [Theory]
+    [InlineData("Baut in der Domäne Istan -mal Erz ab.", 30, "Baut in der Domäne Istan 30-mal Erz ab.")]
+    [InlineData("Erreicht -mal einen der ersten drei Plätze.", 5, "Erreicht 5-mal einen der ersten drei Plätze.")]
+    [InlineData("Erreicht in der Disziplin Schreiben eine Wertung von .", 400, "Erreicht in der Disziplin Schreiben eine Wertung von 400.")]
+    [InlineData("Baut in der Domäne Istan -mal Erz ab.", 0, "Baut in der Domäne Istan -mal Erz ab.")]
+    public void German_puts_its_gap_before_mal_or_the_full_stop(string requirement, int target, string expected) =>
+        Assert.Equal(expected, AchievementProgress.Requirement(requirement, target));
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]

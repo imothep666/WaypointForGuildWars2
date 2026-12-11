@@ -505,7 +505,42 @@ public sealed record Achievement(
     [property: JsonPropertyName("type")] string? Type,
     [property: JsonPropertyName("flags")] IReadOnlyList<string>? Flags,
     [property: JsonPropertyName("tiers")] IReadOnlyList<AchievementTier>? Tiers,
-    [property: JsonPropertyName("bits")] IReadOnlyList<AchievementBit>? Bits = null);
+    [property: JsonPropertyName("bits")] IReadOnlyList<AchievementBit>? Bits = null,
+    [property: JsonPropertyName("icon")] string? Icon = null,
+    [property: JsonPropertyName("locked_text")] string? LockedText = null,
+    [property: JsonPropertyName("prerequisites")] IReadOnlyList<int>? Prerequisites = null,
+    [property: JsonPropertyName("rewards")] IReadOnlyList<AchievementReward>? Rewards = null);
+
+/// <summary>
+/// What finishing an achievement pays besides points: <c>Coins</c>, <c>Item</c>,
+/// <c>Mastery</c> or <c>Title</c>. Which of the other fields is set depends on the type.
+/// </summary>
+public sealed record AchievementReward(
+    [property: JsonPropertyName("type")] string? Type,
+    [property: JsonPropertyName("id")] int? Id = null,
+    [property: JsonPropertyName("count")] int? Count = null,
+    [property: JsonPropertyName("region")] string? Region = null);
+
+/// <summary>
+/// GET /v2/achievements/categories?ids=all — the headings of the game's achievement panel, and
+/// which achievements sit under each. Three hundred and some, one request.
+/// </summary>
+public sealed record AchievementCategory(
+    [property: JsonPropertyName("id")] int Id,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("order")] int Order,
+    [property: JsonPropertyName("icon")] string? Icon,
+    [property: JsonPropertyName("achievements")] IReadOnlyList<CategoryEntry>? Achievements);
+
+/// <summary>
+/// GET /v2/achievements/groups?ids=all — the panel's top level: General, Collections,
+/// Historical. Ids are GUIDs, which is why this is the one achievement record keyed by text.
+/// </summary>
+public sealed record AchievementGroup(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("order")] int Order,
+    [property: JsonPropertyName("categories")] IReadOnlyList<int>? Categories);
 
 /// <summary>
 /// GET /v2/achievements/categories/88, the day's fractal dailies.

@@ -51,19 +51,39 @@ public static class AchievementProgress
     /// arrives it reads like a typo; with the number in it, it is the instruction the screen
     /// was missing.
     /// </summary>
+    /// <remarks>
+    /// German leaves its gap differently, where the number is joined to what follows: "Baut in der
+    /// Domäne Istan -mal Erz ab." wants "30-mal", and "eine Wertung von ." wants "400." Found on
+    /// the phone; 124 German requirements end their gap with "-mal" and 8 with the full stop.
+    /// </remarks>
     public static string? Requirement(string? requirement, int target)
     {
         if (string.IsNullOrWhiteSpace(requirement)) return null;
 
         const string gap = "  ";
 
-        if (!requirement.Contains(gap)) return requirement.Trim();
+        if (!requirement.Contains(gap)) return Joined(requirement.Trim(), target);
 
         // No target to splice: close the gap rather than leaving the tell-tale double space.
         var replacement = target > 0 ? $" {target:N0} " : " ";
         var index = requirement.IndexOf(gap, StringComparison.Ordinal);
 
         return (requirement[..index] + replacement + requirement[(index + gap.Length)..]).Trim();
+    }
+
+    /// <summary>The German gap: a number missing before "-mal", or before the closing full stop.</summary>
+    private static string Joined(string requirement, int target)
+    {
+        if (target <= 0) return requirement;
+
+        var times = requirement.IndexOf(" -mal", StringComparison.Ordinal);
+
+        if (times >= 0)
+            return requirement[..times] + $" {target:N0}" + requirement[(times + 1)..];
+
+        return requirement.EndsWith(" .", StringComparison.Ordinal)
+            ? requirement[..^2] + $" {target:N0}."
+            : requirement;
     }
 
     /// <summary>

@@ -1,0 +1,145 @@
+<shell:PageView xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:shell="using:GuildWarsCompanion.Ava.Shell"
+                xmlns:vm="using:GuildWarsCompanion.ViewModels"
+                xmlns:services="using:GuildWarsCompanion.Services"
+                xmlns:ui="using:GuildWarsCompanion.Ava.Ui"
+                x:Class="GuildWarsCompanion.Ava.Views.AchievementView"
+                x:DataType="vm:AchievementViewModel"
+                PageTitle="{Binding Title}">
+
+    <ScrollViewer>
+        <StackPanel Margin="20,18,20,32" Spacing="14">
+            <TextBlock Text="{Binding EmptyMessage}" IsVisible="{Binding !HasGuide}" Classes="caption"
+                       HorizontalAlignment="Center" Margin="0,32" />
+            <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Classes="error" />
+
+            <StackPanel IsVisible="{Binding HasGuide}" Spacing="14">
+                <!-- The achievement itself, and where it sits in the game's panel. -->
+                <Grid ColumnDefinitions="4,Auto,*" MinHeight="64">
+                    <Border Background="{StaticResource BrassBrush}" />
+                    <Image Grid.Column="1" ui:WebImage.Url="{Binding Guide.IconUrl}"
+                           IsVisible="{Binding Guide.HasIcon}" Width="48" Height="48"
+                           VerticalAlignment="Center" Margin="12,0,0,0" />
+                    <StackPanel Grid.Column="2" Spacing="3" VerticalAlignment="Center" Margin="14,0,0,0">
+                        <TextBlock Text="{Binding Guide.Name}" FontSize="17" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Guide.Category}" IsVisible="{Binding Guide.HasCategory}"
+                                   Classes="caption" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- What has to be done, in the game's words, and how far along it is. -->
+                <TextBlock Text="{Binding Guide.Requirement}" IsVisible="{Binding Guide.HasRequirement}"
+                           TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Guide.Flavor}" IsVisible="{Binding Guide.HasFlavor}"
+                           Classes="caption" FontStyle="Italic" TextWrapping="Wrap" />
+
+                <StackPanel Spacing="6">
+                    <ProgressBar Minimum="0" Maximum="1" Value="{Binding Guide.Fraction}" />
+                    <TextBlock Text="{Binding Guide.StateText}" Classes="figure"
+                               Foreground="{StaticResource BrassBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <!-- Some can only be started once something else is done; the game says what. -->
+                <TextBlock Text="{Binding Guide.LockedText}" IsVisible="{Binding Guide.HasLockedText}"
+                           Classes="caption" Foreground="{StaticResource VellumBrush}" TextWrapping="Wrap" />
+
+                <WrapPanel>
+                    <!-- Onto Today, beside the item goals. -->
+                    <Button Content="{Binding GoalLabel}" Command="{Binding ToggleGoalCommand}" Classes="quiet"
+                            Margin="0,0,10,6" />
+                    <Button Content="{ui:T 'CHECKLIST'}" Command="{Binding OpenChecklistCommand}" Classes="quiet"
+                            IsVisible="{Binding Guide.HasChecklist}" Margin="0,0,10,6" />
+                </WrapPanel>
+
+                <!-- What has to come first. Each opens its own guide. -->
+                <StackPanel Spacing="8" IsVisible="{Binding Guide.HasPrerequisites}">
+                    <Border Classes="rule" />
+                    <TextBlock Text="{ui:T 'FIRST'}" Classes="heading small" />
+                    <ItemsControl ItemsSource="{Binding Guide.Prerequisites}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="services:GoalLine">
+                                <Button Classes="row" Click="OnLineClicked" Margin="0,0,0,4">
+                                    <Grid ColumnDefinitions="4,*,Auto" MinHeight="44">
+                                        <Border Background="{Binding EdgeColor, Converter={x:Static ui:Paint.Brush}}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Text}" VerticalAlignment="Center"
+                                                   Margin="14,0,8,0" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="2" Classes="chevron" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- The ladder: each step and what it pays, reached ones quiet. -->
+                <StackPanel Spacing="8" IsVisible="{Binding Guide.HasTiers}">
+                    <Border Classes="rule" />
+                    <TextBlock Text="{ui:T 'TIERS'}" Classes="heading small" />
+                    <ItemsControl ItemsSource="{Binding Guide.Tiers}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="services:GoalLine">
+                                <Grid ColumnDefinitions="4,*" MinHeight="30" Margin="0,0,0,4">
+                                    <Border Background="{Binding EdgeColor, Converter={x:Static ui:Paint.Brush}}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Text}" Classes="figure" FontSize="13"
+                                               VerticalAlignment="Center" Margin="14,0,0,0" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- What finishing it pays besides points. Items open their page. -->
+                <StackPanel Spacing="8" IsVisible="{Binding Guide.HasRewards}">
+                    <Border Classes="rule" />
+                    <TextBlock Text="{ui:T 'REWARDS'}" Classes="heading small" />
+                    <ItemsControl ItemsSource="{Binding Guide.Rewards}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="services:GoalLine">
+                                <Button Classes="row" Click="OnLineClicked" IsEnabled="{Binding CanOpen}"
+                                        Margin="0,0,0,4">
+                                    <Grid ColumnDefinitions="4,Auto,*" MinHeight="40">
+                                        <Border Background="{StaticResource BrassDimBrush}" />
+                                        <Image Grid.Column="1" ui:WebImage.Url="{Binding IconUrl}"
+                                               IsVisible="{Binding HasIcon}" Width="24" Height="24"
+                                               VerticalAlignment="Center" Margin="10,0,0,0" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Text}" VerticalAlignment="Center"
+                                                   Margin="12,0,8,0" TextWrapping="Wrap" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- The how, which the API never carries: the wiki's description, its editors'
+                     tips, and the walkthrough or collection rows of a page of its own. -->
+                <Border Classes="rule" />
+                <TextBlock Text="{ui:T 'GUIDE'}" Classes="heading small" />
+
+                <StackPanel Spacing="10" IsVisible="{Binding HasWikiText}">
+                    <TextBlock Text="{Binding WikiGuide.Summary}" IsVisible="{Binding WikiGuide.HasSummary}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding WikiGuide.Notes}" IsVisible="{Binding WikiGuide.HasNotes}"
+                               Classes="caption" Foreground="{StaticResource VellumBrush}" TextWrapping="Wrap" />
+                    <ItemsControl ItemsSource="{Binding WikiGuide.Steps}" IsVisible="{Binding WikiGuide.HasSteps}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Grid ColumnDefinitions="4,*" Margin="0,0,0,6">
+                                    <Border Background="{StaticResource BrassDimBrush}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding}" Classes="caption"
+                                               TextWrapping="Wrap" Margin="12,4,0,4" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <TextBlock Text="{Binding WikiNote}" Classes="caption small" TextWrapping="Wrap" />
+
+                <Button Content="{ui:T 'OPEN ON THE WIKI'}" Command="{Binding OpenWikiCommand}"
+                        Classes="quiet" HorizontalAlignment="Left" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</shell:PageView>
