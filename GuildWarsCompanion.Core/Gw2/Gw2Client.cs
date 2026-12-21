@@ -287,6 +287,10 @@ public sealed class Gw2Client(HttpClient http)
     public Task<List<int>> GetAccountHomeCatsAsync(CancellationToken ct = default) =>
         GetAsync("account/home/cats", Gw2JsonContext.Default.ListInt32, ct);
 
+    /// <summary>The mounts the account has, by type: "raptor", "skyscale". Needs "unlocks".</summary>
+    public Task<List<string>> GetAccountMountTypesAsync(CancellationToken ct = default) =>
+        GetAsync("account/mounts/types", Gw2JsonContext.Default.ListString, ct);
+
     /// <summary>
     /// What this much coin buys in gems, and what this many gems fetch in coin.
     ///

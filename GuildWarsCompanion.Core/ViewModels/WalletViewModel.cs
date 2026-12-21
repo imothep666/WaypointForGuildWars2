@@ -2,12 +2,13 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuildWarsCompanion.Gw2;
+using GuildWarsCompanion.Host;
 using GuildWarsCompanion.Services;
 
 namespace GuildWarsCompanion.ViewModels;
 
 public sealed partial class WalletViewModel(
-    AccountDataService data, WorthService worth, ApiKeySession session) : BaseViewModel
+    AccountDataService data, WorthService worth, ApiKeySession session, INavigator navigator) : BaseViewModel
 {
     private const int CoinCurrencyId = 1;
 
@@ -45,6 +46,13 @@ public sealed partial class WalletViewModel(
     public ObservableCollection<WalletRow> Currencies { get; } = [];
 
     protected override string DefaultEmptyMessage => L.T("Pull down to load your currencies.");
+
+    /// <summary>A currency's history: its balance over the last days, and what moved it.</summary>
+    [RelayCommand]
+    public Task OpenCurrencyAsync(int currencyId) => navigator.GoToAsync($"currency?id={currencyId}");
+
+    /// <summary>Coin's history, from the figure at the top.</summary>
+    public Task OpenCoinAsync() => OpenCurrencyAsync(CoinCurrencyId);
 
     [RelayCommand]
     public Task RefreshAsync() => RunAsync(async ct =>

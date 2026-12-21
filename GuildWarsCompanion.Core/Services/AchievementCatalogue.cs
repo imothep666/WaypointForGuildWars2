@@ -7,10 +7,14 @@ namespace GuildWarsCompanion.Services;
 /// One achievement as the search knows it: its name in the phone's language and in English, and
 /// where it sits in the game's panel — the group ("Story Journal") and the category under it.
 /// An achievement listed under two categories has an entry in each.
+///
+/// <see cref="RewardItems"/> are the items finishing it gives: the only way to ask "what unlocks
+/// this converter?", since the API links an achievement to its reward and never the other way.
 /// </summary>
 public sealed record AchievementEntry(
     int Id, string Name, string? EnglishName, string Category, string? Icon,
-    int CategoryId = 0, string Group = "", string? CategoryIcon = null);
+    int CategoryId = 0, string Group = "", string? CategoryIcon = null,
+    IReadOnlyList<int>? RewardItems = null);
 
 /// <summary>One heading of the game's achievement panel, and what is under it.</summary>
 public sealed record PanelCategory(int Id, string Name, string? Icon, IReadOnlyList<AchievementEntry> Entries);
@@ -118,12 +122,39 @@ public static class AchievementSearch
                         achievement.Icon ?? category.Icon,
                         category.Id,
                         group.Name,
-                        category.Icon));
+                        category.Icon,
+                        RewardItemsOf(achievement)));
                 }
             }
         }
 
         return entries;
+    }
+
+    private static IReadOnlyList<int>? RewardItemsOf(Achievement achievement)
+    {
+        var items = (achievement.Rewards ?? [])
+            .Where(reward => reward.Type == "Item" && reward.Id is not null)
+            .Select(reward => reward.Id!.Value)
+            .Distinct()
+            .ToList();
+
+        return items.Count > 0 ? items : null;
+    }
+
+    /// <summary>
+    /// Which achievement gives each item, for the items some achievement gives. Where two do, the
+    /// first in the panel's order serves; an achievement under two headings counts once.
+    /// </summary>
+    public static IReadOnlyDictionary<int, AchievementEntry> Rewarding(IEnumerable<AchievementEntry> entries)
+    {
+        var by = new Dictionary<int, AchievementEntry>();
+
+        foreach (var entry in entries)
+            foreach (var item in entry.RewardItems ?? [])
+                by.TryAdd(item, entry);
+
+        return by;
     }
 }
 
@@ -222,6 +253,25 @@ public sealed class AchievementCatalogue(Gw2Client api, Gw2Cache cache)
     /// </summary>
     public AchievementEntry? Entry(int id) =>
         _entries?.FirstOrDefault(entry => entry.Id == id);
+
+    private IReadOnlyDictionary<int, AchievementEntry>? _rewarding;
+
+    /// <summary>
+    /// The achievement that gives each item. Reads the whole list, so the first time on a phone
+    /// it costs the fill a first search would.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<int, AchievementEntry>> RewardingAsync(CancellationToken ct = default)
+    {
+        if (_rewarding is { } held) return held;
+
+        var all = await AllAsync(ct);
+        var rewarding = AchievementSearch.Rewarding(all);
+
+        // An empty list is a fill that failed; it is tried again next time, so not kept.
+        if (all.Count > 0) _rewarding = rewarding;
+
+        return rewarding;
+    }
 
     /// <summary>Requests in flight at once during a fill. Measured: eight pages took 3.6 seconds
     /// together, where one alone takes three. The client's rate limit still paces them.</summary>

@@ -176,6 +176,130 @@ public sealed class AchievementGuideTests : IDisposable
         Assert.Empty(await cache.GetAchievementCatalogueAsync());
     }
 
+    // --- what gives what --------------------------------------------------
+
+    [Fact]
+    public async Task The_catalogue_keeps_what_each_achievement_gives()
+    {
+        var cache = new Gw2Cache(_path, "en");
+        await cache.InvalidateIfStaleAsync(100);
+
+        await cache.SaveAchievementCatalogueAsync(
+            [Entry(1, "Exotic Hunter") with { RewardItems = [67270, 5] }, Entry(2, "Slayer")]);
+
+        var stored = await cache.GetAchievementCatalogueAsync();
+
+        Assert.Equal([67270, 5], stored[0].RewardItems!);
+        Assert.Null(stored[1].RewardItems);
+    }
+
+    [Fact]
+    public async Task A_catalogue_kept_before_rewards_is_read_again()
+    {
+        // A store as the last build left it: the panel without the rewards column, marked whole.
+        await using (var connection = new SqliteConnection($"Data Source={_path}"))
+        {
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText =
+                "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);" +
+                "CREATE TABLE achievement_panel (ord INTEGER PRIMARY KEY, id INTEGER NOT NULL, " +
+                "name TEXT NOT NULL, name_en TEXT, category TEXT NOT NULL, icon TEXT, " +
+                "category_id INTEGER NOT NULL, grp TEXT NOT NULL, category_icon TEXT);" +
+                "INSERT INTO meta VALUES ('achievements_panel', 'yes');";
+            await command.ExecuteNonQueryAsync();
+        }
+
+        var cache = new Gw2Cache(_path, "en");
+
+        Assert.False(await cache.HasAchievementCatalogueAsync());
+
+        await cache.SaveAchievementCatalogueAsync([Entry(1, "Exotic Hunter") with { RewardItems = [67270] }]);
+
+        Assert.Equal([67270], (await cache.GetAchievementCatalogueAsync())[0].RewardItems!);
+    }
+
+    [Fact]
+    public void Each_item_is_given_by_the_first_achievement_that_gives_it()
+    {
+        var rewarding = AchievementSearch.Rewarding(
+        [
+            Entry(1, "Exotic Hunter") with { RewardItems = [67270] },
+            Entry(2, "Second Giver") with { RewardItems = [67270, 80672] },
+            Entry(3, "Gives Nothing")
+        ]);
+
+        Assert.Equal(1, rewarding[67270].Id);
+        Assert.Equal(2, rewarding[80672].Id);
+        Assert.Equal(2, rewarding.Count);
+    }
+
+    [Fact]
+    public void The_catalogue_takes_rewards_from_the_API()
+    {
+        var groups = new[] { new AchievementGroup("56A82BB9-6B07-4AB0-89EE-E4A6D68F5C47", "General", 1, [1]) };
+        var categories = new[] { new AchievementCategory(1, "Rare Collections", 1, null, [new(10)]) };
+        var achievements = new Dictionary<int, Achievement>
+        {
+            [10] = Achievement(10, "Lion's Arch Exterminator") with
+            {
+                Rewards = [new AchievementReward("Item", 69887), new AchievementReward("Mastery"),
+                           new AchievementReward("Coins")]
+            }
+        };
+
+        var entry = Assert.Single(AchievementSearch.Build(groups, categories, achievements, null));
+
+        Assert.Equal([69887], entry.RewardItems!);
+    }
+
+    private static readonly IReadOnlyDictionary<int, AchievementEntry> Givers = AchievementSearch.Rewarding(
+    [
+        Entry(2128, "Lion's Arch Exterminator") with { RewardItems = [69887] },
+        Entry(1748, "Exotic Hunter") with { RewardItems = [67270] },
+        Entry(2373, "A Study in Gold") with { RewardItems = [76998] },
+        Entry(8780, "Gobblers and Exchanges Collector") with { RewardItems = [104963] }
+    ]);
+
+    [Fact]
+    public void An_entry_some_achievement_gives_names_it_with_its_state()
+    {
+        var progress = new Dictionary<int, AccountAchievement>
+        {
+            [2128] = new(2128, 50, 50, true, 0),
+            [1748] = new(1748, 12, 34, false, 0)
+        };
+
+        var unlocks = CollectionUnlocks.Find(8780, [(0, 69887), (1, 67270), (2, 81512), (3, 76998)], Givers, progress);
+
+        Assert.Equal([0, 1, 3], unlocks.Keys.Order());
+        Assert.Equal(("Reward for Lion's Arch Exterminator · done", true), (unlocks[0].Text, unlocks[0].Done));
+        Assert.Equal("Reward for Exotic Hunter · 12 of 34", unlocks[1].Text);
+        Assert.Equal("Reward for A Study in Gold · not started", unlocks[3].Text);
+        Assert.Equal("achievement?id=1748", unlocks[1].Route);
+    }
+
+    [Fact]
+    public void Without_the_progress_the_giver_is_still_named() =>
+        Assert.Equal("Reward for Exotic Hunter",
+            CollectionUnlocks.Find(8780, [(0, 67270)], Givers, null)[0].Text);
+
+    [Fact]
+    public void A_collection_never_gives_its_own_entry() =>
+        Assert.Empty(CollectionUnlocks.Find(8780, [(0, 104963)], Givers, null));
+
+    [Fact]
+    public void An_entry_whose_giver_is_done_reads_as_received()
+    {
+        var unlock = new Unlock(2128, "Reward for Lion's Arch Exterminator · done", true);
+        var row = new CollectionRow("Princess", "Item", false, false, ItemId: 69887, Index: 1, Unlock: unlock);
+
+        Assert.True(row.Received);
+        Assert.Equal("received", row.StatusText);
+        Assert.False((row with { Done = true }).Received);
+        Assert.False((row with { Unlock = unlock with { Done = false } }).Received);
+    }
+
     // --- where it stands --------------------------------------------------
 
     private static readonly AchievementTier[] Ladder = [new(10, 1), new(100, 5), new(500, 10)];
@@ -185,6 +309,42 @@ public sealed class AchievementGuideTests : IDisposable
     {
         Assert.StartsWith("Not started", AchievementGuides.State(null, known: true, Ladder).Text);
         Assert.Contains("progression", AchievementGuides.State(null, known: false, Ladder).Text);
+    }
+
+    [Fact]
+    public void One_still_to_be_unlocked_says_so()
+    {
+        Assert.StartsWith("Locked", AchievementGuides.State(null, known: true, Ladder, requiresUnlock: true).Text);
+        Assert.Equal("0 of 10 · 10 to go", AchievementGuides.State(
+            new AccountAchievement(1, 0, 10, false, 0, Unlocked: true), known: true, Ladder, requiresUnlock: true).Text);
+
+        // Without the progress there is no telling; it is not called locked.
+        Assert.Contains("progression", AchievementGuides.State(null, known: false, Ladder, requiresUnlock: true).Text);
+    }
+
+    [Theory]
+    [InlineData(false, null, false)]   // nothing to unlock
+    [InlineData(true, null, true)]     // not in the account's list: locked
+    [InlineData(true, false, true)]    // said so outright
+    [InlineData(true, true, false)]
+    public void Locked_is_read_from_the_flag_and_the_account(bool requiresUnlock, bool? unlocked, bool locked)
+    {
+        var account = unlocked is null ? null : new AccountAchievement(1, 0, 5, false, 0, Unlocked: unlocked);
+
+        Assert.Equal(locked, AchievementGuides.IsLocked(requiresUnlock, account, known: true));
+    }
+
+    [Fact]
+    public void An_entry_without_the_field_is_unlocked() =>
+        Assert.False(AchievementGuides.IsLocked(true, new AccountAchievement(1, 0, 5, false, 0), known: true));
+
+    [Fact]
+    public void A_locked_step_in_the_chain_says_locked()
+    {
+        var known = Known(Step(1, 2), Step(2) with { Flags = ["RequiresUnlock"] });
+
+        Assert.Equal("locked", Assert.Single(
+            AchievementGuides.Chain(1, [2], known, new Dictionary<int, AccountAchievement>())).Note);
     }
 
     [Fact]
@@ -214,6 +374,77 @@ public sealed class AchievementGuideTests : IDisposable
 
         // No tiers to hand, offline: the account's own target serves.
         Assert.Equal((40, 100), AchievementGuides.Measure(new AccountAchievement(1, 40, 100, false, 0), null));
+    }
+
+    // --- what comes first -------------------------------------------------
+
+    private static Achievement Step(int id, params int[] needs) =>
+        Achievement(id, $"Step {id}") with { Prerequisites = needs };
+
+    private static Dictionary<int, Achievement> Known(params Achievement[] all) =>
+        all.ToDictionary(achievement => achievement.Id);
+
+    private static AccountAchievement DoneOne(int id) => new(id, 1, 1, true, 0);
+
+    [Fact]
+    public void The_whole_chain_comes_first_each_step_after_what_it_needs()
+    {
+        // 1 needs 2 and 3; 2 needs 4; 3 needs 4 too.
+        var known = Known(Step(1, 2, 3), Step(2, 4), Step(3, 4), Step(4));
+
+        var chain = AchievementGuides.Chain(1, [2, 3], known, null);
+
+        Assert.Equal(["Step 4", "Step 2", "Step 3"], chain.Select(line => line.Text));
+        Assert.All(chain, line => Assert.Equal($"achievement?id={line.Text[5..]}", line.Route));
+    }
+
+    [Fact]
+    public void The_steps_open_now_say_next()
+    {
+        var known = Known(Step(1, 2, 3), Step(2, 4), Step(3, 4), Step(4), Step(5));
+        var progress = new Dictionary<int, AccountAchievement>
+        {
+            [4] = DoneOne(4),
+            [3] = new(3, 2, 8, false, 0)
+        };
+
+        var chain = AchievementGuides.Chain(1, [2, 3], known, progress);
+
+        Assert.Equal([true, false, false], chain.Select(line => line.Done));
+        Assert.Equal([null, "next", "next · 2 of 8"], chain.Select(line => line.Note));
+    }
+
+    [Fact]
+    public void A_step_still_waiting_on_another_is_not_next()
+    {
+        var known = Known(Step(1, 2), Step(2, 3), Step(3));
+
+        var chain = AchievementGuides.Chain(1, [2], known, new Dictionary<int, AccountAchievement>());
+
+        Assert.Equal(["next", null], chain.Select(line => line.Note));
+    }
+
+    [Fact]
+    public void Without_the_progress_nothing_is_marked() =>
+        Assert.All(AchievementGuides.Chain(1, [2], Known(Step(1, 2), Step(2)), null),
+            line => Assert.Null(line.Note));
+
+    [Fact]
+    public void A_loop_in_the_data_ends_and_never_lists_the_achievement_itself()
+    {
+        var known = Known(Step(1, 2), Step(2, 3), Step(3, 2, 1));
+
+        var chain = AchievementGuides.Chain(1, [2], known, null);
+
+        Assert.Equal(["Step 3", "Step 2"], chain.Select(line => line.Text));
+    }
+
+    [Fact]
+    public void A_step_that_could_not_be_read_still_shows_by_its_id()
+    {
+        var chain = AchievementGuides.Chain(1, [2], Known(Step(1, 2)), null);
+
+        Assert.Equal("Achievement 2", Assert.Single(chain).Text);
     }
 
     // --- the wiki ---------------------------------------------------------

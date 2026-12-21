@@ -86,11 +86,12 @@ public sealed class Gw2Cache(string databasePath, string language = Gw2Language.
                 CREATE TABLE IF NOT EXISTS achievement_panel (
                     ord INTEGER PRIMARY KEY, id INTEGER NOT NULL, name TEXT NOT NULL, name_en TEXT,
                     category TEXT NOT NULL, icon TEXT, category_id INTEGER NOT NULL,
-                    grp TEXT NOT NULL, category_icon TEXT);
+                    grp TEXT NOT NULL, category_icon TEXT, reward_items TEXT);
                 """;
             await command.ExecuteNonQueryAsync(ct);
 
             await AddLanguageColumnsAsync(connection, ct);
+            await AddRewardColumnAsync(connection, ct);
             await ForgetOtherLanguageAsync(connection, ct);
 
             _initialized = true;
@@ -117,6 +118,31 @@ public sealed class Gw2Cache(string databasePath, string language = Gw2Language.
             "ALTER TABLE items ADD COLUMN name_en TEXT; ALTER TABLE items ADD COLUMN lang TEXT; " +
             $"UPDATE items SET name_en = name, lang = '{Gw2Language.English}';";
         await command.ExecuteNonQueryAsync(ct);
+    }
+
+    /// <summary>
+    /// Brings a catalogue from before rewards were kept up to date. The column cannot be filled
+    /// from what is stored, so the catalogue is marked unfinished and read again on next use.
+    /// </summary>
+    private static async Task AddRewardColumnAsync(SqliteConnection connection, CancellationToken ct)
+    {
+        if (await HasColumnAsync(connection, "achievement_panel", "reward_items", ct)) return;
+
+        await using var command = connection.CreateCommand();
+        command.CommandText =
+            "ALTER TABLE achievement_panel ADD COLUMN reward_items TEXT; " +
+            $"DELETE FROM meta WHERE key = '{AchievementsComplete}';";
+        await command.ExecuteNonQueryAsync(ct);
+    }
+
+    private static IReadOnlyList<int>? ParseIds(string text)
+    {
+        var ids = text.Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(part => int.TryParse(part, out var id) ? id : (int?)null)
+            .OfType<int>()
+            .ToList();
+
+        return ids.Count > 0 ? ids : null;
     }
 
     private static async Task<bool> HasColumnAsync(
@@ -496,7 +522,7 @@ public sealed class Gw2Cache(string databasePath, string language = Gw2Language.
         await using var connection = await OpenAsync(ct);
         await using var command = connection.CreateCommand();
         command.CommandText =
-            "SELECT id, name, name_en, category, icon, category_id, grp, category_icon " +
+            "SELECT id, name, name_en, category, icon, category_id, grp, category_icon, reward_items " +
             "FROM achievement_panel ORDER BY ord";
 
         var entries = new List<AchievementEntry>();
@@ -512,7 +538,8 @@ public sealed class Gw2Cache(string databasePath, string language = Gw2Language.
                 reader.IsDBNull(4) ? null : reader.GetString(4),
                 reader.GetInt32(5),
                 reader.GetString(6),
-                reader.IsDBNull(7) ? null : reader.GetString(7)));
+                reader.IsDBNull(7) ? null : reader.GetString(7),
+                reader.IsDBNull(8) ? null : ParseIds(reader.GetString(8))));
 
         return entries;
     }
@@ -536,8 +563,8 @@ public sealed class Gw2Cache(string databasePath, string language = Gw2Language.
         await using var command = connection.CreateCommand();
         command.CommandText =
             "INSERT INTO achievement_panel " +
-            "(ord, id, name, name_en, category, icon, category_id, grp, category_icon) " +
-            "VALUES ($ord, $id, $name, $english, $category, $icon, $categoryId, $group, $categoryIcon)";
+            "(ord, id, name, name_en, category, icon, category_id, grp, category_icon, reward_items) " +
+            "VALUES ($ord, $id, $name, $english, $category, $icon, $categoryId, $group, $categoryIcon, $rewards)";
 
         var id = command.Parameters.Add("$id", SqliteType.Integer);
         var name = command.Parameters.Add("$name", SqliteType.Text);
@@ -548,6 +575,7 @@ public sealed class Gw2Cache(string databasePath, string language = Gw2Language.
         var categoryId = command.Parameters.Add("$categoryId", SqliteType.Integer);
         var group = command.Parameters.Add("$group", SqliteType.Text);
         var categoryIcon = command.Parameters.Add("$categoryIcon", SqliteType.Text);
+        var rewards = command.Parameters.Add("$rewards", SqliteType.Text);
 
         for (var i = 0; i < entries.Count; i++)
         {
@@ -562,6 +590,9 @@ public sealed class Gw2Cache(string databasePath, string language = Gw2Language.
             categoryId.Value = entry.CategoryId;
             group.Value = entry.Group;
             categoryIcon.Value = (object?)entry.CategoryIcon ?? DBNull.Value;
+            rewards.Value = entry.RewardItems is { Count: > 0 } items
+                ? string.Join(',', items)
+                : DBNull.Value;
 
             await command.ExecuteNonQueryAsync(ct);
         }

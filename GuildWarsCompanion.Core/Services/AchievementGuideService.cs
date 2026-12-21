@@ -7,10 +7,12 @@ namespace GuildWarsCompanion.Services;
 /// One line of a guide: a tier, a reward or an achievement that has to come first. Lines with a
 /// <see cref="Route"/> open something — an item's page, another achievement's guide.
 /// </summary>
-public sealed record GoalLine(string Text, bool Done, string? Route = null, string? IconUrl = null)
+public sealed record GoalLine(
+    string Text, bool Done, string? Route = null, string? IconUrl = null, string? Note = null)
 {
     public bool CanOpen => Route is not null;
     public bool HasIcon => !string.IsNullOrWhiteSpace(IconUrl);
+    public bool HasNote => !string.IsNullOrWhiteSpace(Note);
 
     /// <summary>Quiet once done; brass while it is still ahead.</summary>
     public Color EdgeColor => Done ? Theme.Banked : Theme.Brass;
@@ -80,8 +82,12 @@ public static class AchievementGuides
     /// is told apart from "progress could not be read" by whether the list was read.
     /// </summary>
     public static (string Text, double Fraction) State(
-        AccountAchievement? account, bool known, IReadOnlyList<AchievementTier>? tiers)
+        AccountAchievement? account, bool known, IReadOnlyList<AchievementTier>? tiers,
+        bool requiresUnlock = false)
     {
+        if (IsLocked(requiresUnlock, account, known))
+            return (L.T("Locked: this account has not unlocked it yet."), 0);
+
         if (account is { Done: true })
             return (account.Repeated > 0 ? L.F("Done · repeated {0:N0} times", account.Repeated) : L.T("Done"), 1);
 
@@ -99,6 +105,18 @@ public static class AchievementGuides
 
         return (first > 1 ? L.F("Not started · 0 of {0:N0}", first) : L.T("Not started"), 0);
     }
+
+    /// <summary>
+    /// Whether an achievement is still locked for the account. Only those flagged
+    /// <c>RequiresUnlock</c> can be; the account's list leaves a locked one out, and says
+    /// <c>unlocked: true</c> of one it has. An entry without the field is unlocked, as the API's
+    /// documentation says. Not knowing the progress, nothing is called locked.
+    /// </summary>
+    public static bool IsLocked(bool requiresUnlock, AccountAchievement? account, bool known) =>
+        known && requiresUnlock && (account is null || account.Unlocked == false);
+
+    public static bool RequiresUnlock(Achievement? detail) =>
+        detail?.Flags?.Contains("RequiresUnlock", StringComparer.OrdinalIgnoreCase) == true;
 
     /// <summary>
     /// The ladder of tiers, each marked reached once the count passes it. The account's count is
@@ -124,6 +142,67 @@ public static class AchievementGuides
         if (account is { Done: true }) return (total, total);
 
         return (Math.Clamp(account?.Current ?? 0, 0, total), total);
+    }
+
+    /// <summary>
+    /// Everything that has to come first, all the way down, in an order it can be done in: each
+    /// achievement after the ones it needs. The API names only the direct prerequisites, so the
+    /// chain is the walk through theirs.
+    ///
+    /// The ones open now — not done, with all they need done — say "next", with how far along
+    /// they are once started. Without the progress nothing is marked, since nothing is known.
+    /// </summary>
+    /// <param name="root">The achievement itself, never a step of its own chain.</param>
+    /// <param name="first">The achievement's own prerequisites, in the API's order.</param>
+    /// <param name="known">What was read of the chain; one missing there ends its branch.</param>
+    public static IReadOnlyList<GoalLine> Chain(
+        int root,
+        IReadOnlyList<int>? first,
+        IReadOnlyDictionary<int, Achievement> known,
+        IReadOnlyDictionary<int, AccountAchievement>? progress)
+    {
+        if (first is not { Count: > 0 }) return [];
+
+        var order = new List<int>();
+        var seen = new HashSet<int> { root };
+
+        // Depth first, each added once all it needs is: the order the game allows.
+        void Visit(int id)
+        {
+            if (!seen.Add(id)) return;
+
+            foreach (var need in known.GetValueOrDefault(id)?.Prerequisites ?? []) Visit(need);
+
+            order.Add(id);
+        }
+
+        foreach (var id in first) Visit(id);
+
+        bool IsDone(int id) => progress?.GetValueOrDefault(id)?.Done == true;
+
+        return order.Select(id =>
+        {
+            var done = IsDone(id);
+            string? note = null;
+
+            if (progress is not null && !done
+                && IsLocked(RequiresUnlock(known.GetValueOrDefault(id)), progress.GetValueOrDefault(id), true))
+            {
+                note = L.T("locked");
+            }
+            else if (progress is not null && !done
+                && (known.GetValueOrDefault(id)?.Prerequisites ?? []).All(IsDone))
+            {
+                note = progress.GetValueOrDefault(id) is { Max: > 0, Current: > 0 } started
+                    ? L.F("next · {0}", AchievementProgress.ProgressText(
+                        new Tracked(id, started.Current, started.Max, false)))
+                    : L.T("next");
+            }
+
+            return new GoalLine(
+                known.GetValueOrDefault(id)?.Name ?? L.F("Achievement {0}", id),
+                done, $"achievement?id={id}", Note: note);
+        }).ToList();
     }
 }
 
@@ -239,7 +318,8 @@ public sealed class AchievementGuideService(
 
         var progress = await ProgressAsync(fresh: true, ct: ct);
         var account = progress?.GetValueOrDefault(id);
-        var (state, fraction) = AchievementGuides.State(account, progress is not null, detail.Tiers);
+        var (state, fraction) = AchievementGuides.State(
+            account, progress is not null, detail.Tiers, AchievementGuides.RequiresUnlock(detail));
 
         var entry = catalogue.Entry(id);
 
@@ -258,7 +338,7 @@ public sealed class AchievementGuideService(
             account?.Done == true,
             AchievementGuides.Tiers(detail.Tiers, account),
             await RewardsAsync(detail.Rewards, ct),
-            await PrerequisitesAsync(detail.Prerequisites, progress, ct),
+            await PrerequisitesAsync(detail, progress, ct),
             detail.Bits is { Count: > 0 });
     }
 
@@ -379,25 +459,43 @@ public sealed class AchievementGuideService(
         return lines;
     }
 
+    /// <summary>
+    /// The deepest chains in the game run nine long; this leaves room and still stops a loop in
+    /// the data from reading forever.
+    /// </summary>
+    private const int ChainLimit = 60;
+
+    /// <summary>
+    /// The chain read one level at a time, each level one request. A level that cannot be read
+    /// ends the walk there; what was read is still shown.
+    /// </summary>
     private async Task<IReadOnlyList<GoalLine>> PrerequisitesAsync(
-        IReadOnlyList<int>? ids, Dictionary<int, AccountAchievement>? progress, CancellationToken ct)
+        Achievement detail, Dictionary<int, AccountAchievement>? progress, CancellationToken ct)
     {
-        if (ids is not { Count: > 0 }) return [];
+        if (detail.Prerequisites is not { Count: > 0 } first) return [];
 
-        Dictionary<int, string> names;
-        try
+        var known = new Dictionary<int, Achievement> { [detail.Id] = detail };
+        var level = first.Distinct().ToList();
+
+        while (level.Count > 0 && known.Count < ChainLimit)
         {
-            names = (await client.GetAchievementsAsync(ids, ct)).ToDictionary(a => a.Id, a => a.Name);
-        }
-        catch (Gw2ApiException)
-        {
-            names = [];
+            try
+            {
+                foreach (var read in await client.GetAchievementsAsync(level, ct)) known[read.Id] = read;
+            }
+            catch (Gw2ApiException)
+            {
+                break;
+            }
+
+            level = level
+                .SelectMany(id => known.GetValueOrDefault(id)?.Prerequisites ?? [])
+                .Where(id => !known.ContainsKey(id))
+                .Distinct()
+                .Take(ChainLimit - known.Count)
+                .ToList();
         }
 
-        return ids.Select(id => new GoalLine(
-                names.GetValueOrDefault(id) ?? L.F("Achievement {0}", id),
-                progress?.GetValueOrDefault(id)?.Done == true,
-                $"achievement?id={id}"))
-            .ToList();
+        return AchievementGuides.Chain(detail.Id, first, known, progress);
     }
 }

@@ -21,4 +21,11 @@ public partial class CollectionView : PageView
     {
         if ((sender as Control)?.DataContext is CollectionRow row) ViewModel.OpenCommand.Execute(row);
     }
+
+    private void OnUnlockClicked(object? sender, RoutedEventArgs e)
+    {
+        // Inside the row's own button: this one answers, the row does not.
+        e.Handled = true;
+        if ((sender as Control)?.DataContext is CollectionRow row) ViewModel.OpenUnlockCommand.Execute(row);
+    }
 }

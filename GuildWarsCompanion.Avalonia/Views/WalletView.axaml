@@ -16,7 +16,8 @@
         <!-- Coin first, in its three metals at headline size, on the gold wash: the number a
              player actually came for. A fortune too wide for the screen is drawn smaller rather
              than cut off. -->
-        <Border Classes="masthead">
+        <!-- Tapped for coin's history, as a currency row below is for its own. -->
+        <Border Classes="masthead" Background="Transparent" Tapped="OnCoinTapped">
             <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                      IsVisible="{Binding HasCoin}" Margin="0,0,0,2">
                 <StackPanel Orientation="Horizontal" Spacing="12">
@@ -149,13 +150,18 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="services:WalletRow">
                                 <StackPanel>
-                                    <Grid ColumnDefinitions="34,14,*,Auto" Margin="20,11">
-                                        <Image ui:WebImage.Url="{Binding IconUrl}" Width="28" Height="28"
-                                               VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="2" Text="{Binding Name}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="3" Text="{Binding Amount}" Classes="figure"
+                                    <!-- Tapped for the currency's history. -->
+                                    <Button Classes="row" Click="OnCurrencyClicked">
+                                        <Grid ColumnDefinitions="34,14,*,Auto,Auto" Margin="20,11">
+                                            <Image ui:WebImage.Url="{Binding IconUrl}" Width="28" Height="28"
                                                    VerticalAlignment="Center" />
-                                    </Grid>
+                                            <TextBlock Grid.Column="2" Text="{Binding Name}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="3" Text="{Binding Amount}" Classes="figure"
+                                                       VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="4" Classes="chevron" VerticalAlignment="Center"
+                                                       Margin="10,0,0,0" />
+                                        </Grid>
+                                    </Button>
                                     <Border Classes="hairline" Margin="20,0" />
                                 </StackPanel>
                             </DataTemplate>

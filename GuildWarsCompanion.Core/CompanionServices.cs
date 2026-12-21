@@ -74,6 +74,7 @@ public static class CompanionServices
         services.AddSingleton<AchievementCatalogue>();
         services.AddSingleton<AchievementWiki>();
         services.AddSingleton<AchievementGuideService>();
+        services.AddSingleton<UnlockGuideService>();
         services.AddSingleton<CraftingService>();
         services.AddSingleton<StandingService>();
         services.AddSingleton<EmoteService>();
@@ -181,6 +182,8 @@ public static class CompanionServices
         services.AddTransient<AchievementViewModel>();
         services.AddTransient<AchievementCategoriesViewModel>();
         services.AddTransient<AchievementCategoryViewModel>();
+        services.AddTransient<UnlockGuideViewModel>();
+        services.AddTransient<CurrencyViewModel>();
         services.AddSingleton<MaterialsViewModel>();
         services.AddSingleton<FindViewModel>();
         services.AddSingleton<SettingsViewModel>();

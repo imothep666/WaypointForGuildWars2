@@ -184,6 +184,9 @@ public sealed class LedgerService(
         return new LedgerDetail(held, achievements, vault, points, masteries, crafting);
     }
 
+    /// <summary>Every point the ledger holds, oldest first: what a currency's history is read from.</summary>
+    public Task<List<LedgerPoint>> PointsAsync(CancellationToken ct = default) => store.LoadAsync(ct);
+
     public async Task<Session?> LatestAsync(CancellationToken ct = default) =>
         SessionRecap.Latest(await store.LoadAsync(ct));
 

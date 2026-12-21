@@ -137,6 +137,20 @@ public sealed partial class AchievementsViewModel(
     [RelayCommand]
     public Task BrowseAsync() => navigator.GoToAsync("achievement-categories");
 
+    /// <summary>
+    /// Gobblers and Exchanges Collector: the game's own list of material converters and portable
+    /// exchanges, each saying how it is unlocked. It sits under Rare Collections with a name
+    /// nobody searches for, so it has a door of its own.
+    /// </summary>
+    public const int ConvertersCollection = 8780;
+
+    [RelayCommand]
+    public Task ConvertersAsync() => navigator.GoToAsync($"collection?id={ConvertersCollection}");
+
+    /// <summary>The skyscale's two ways in, which the API does not link up; see <see cref="UnlockGuides"/>.</summary>
+    [RelayCommand]
+    public Task SkyscaleAsync() => navigator.GoToAsync("unlock-guide?key=skyscale");
+
     [RelayCommand]
     public Task OpenFoundAsync(FoundAchievement? found) =>
         found is null ? Task.CompletedTask : navigator.GoToAsync($"achievement?id={found.Id}");

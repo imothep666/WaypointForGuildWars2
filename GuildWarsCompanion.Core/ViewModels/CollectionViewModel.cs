@@ -71,7 +71,21 @@ public sealed partial class CollectionViewModel(
                 Rows[i] = Rows[i] with { How = text };
 
         if (how.Count > 0) evidence.Saw("collection-how");
+
+        // What gives each item, read from every achievement once: slower again the first time.
+        var unlocks = await achievements.UnlocksAsync(_id, Rows, ct);
+
+        for (var i = 0; i < Rows.Count; i++)
+            if (unlocks.TryGetValue(Rows[i].Index, out var unlock))
+                Rows[i] = Rows[i] with { Unlock = unlock };
+
+        if (unlocks.Count > 0) evidence.Saw("collection-unlocks");
     });
+
+    /// <summary>The achievement that gives an entry, opened as a guide with its whole chain.</summary>
+    [RelayCommand]
+    public Task OpenUnlockAsync(CollectionRow? row) =>
+        row?.Unlock is { } unlock ? navigator.GoToAsync(unlock.Route) : Task.CompletedTask;
 
     /// <summary>
     /// Opens an entry. Items have a page in the app worth landing on first — what it is, where

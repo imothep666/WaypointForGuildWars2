@@ -52,7 +52,8 @@
                             IsVisible="{Binding Guide.HasChecklist}" Margin="0,0,10,6" />
                 </WrapPanel>
 
-                <!-- What has to come first. Each opens its own guide. -->
+                <!-- What has to come first, the whole chain in an order it can be done in; the
+                     ones open now say "next". Each opens its own guide. -->
                 <StackPanel Spacing="8" IsVisible="{Binding Guide.HasPrerequisites}">
                     <Border Classes="rule" />
                     <TextBlock Text="{ui:T 'FIRST'}" Classes="heading small" />
@@ -60,11 +61,15 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="services:GoalLine">
                                 <Button Classes="row" Click="OnLineClicked" Margin="0,0,0,4">
-                                    <Grid ColumnDefinitions="4,*,Auto" MinHeight="44">
+                                    <Grid ColumnDefinitions="4,*,Auto,Auto" MinHeight="44">
                                         <Border Background="{Binding EdgeColor, Converter={x:Static ui:Paint.Brush}}" />
                                         <TextBlock Grid.Column="1" Text="{Binding Text}" VerticalAlignment="Center"
                                                    Margin="14,0,8,0" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Grid.Column="2" Classes="chevron" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Note}" IsVisible="{Binding HasNote}"
+                                                   Classes="figure" FontSize="12" VerticalAlignment="Center"
+                                                   Foreground="{Binding EdgeColor, Converter={x:Static ui:Paint.Brush}}"
+                                                   Margin="0,0,8,0" />
+                                        <TextBlock Grid.Column="3" Classes="chevron" VerticalAlignment="Center" />
                                     </Grid>
                                 </Button>
                             </DataTemplate>

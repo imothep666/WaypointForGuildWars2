@@ -19,8 +19,15 @@
             <!-- The screen's statement: these are the ones within reach. -->
             <StackPanel Spacing="8" IsVisible="{Binding !IsSearching}">
                 <!-- For a goal without a name yet: the game's panel, heading by heading. -->
-                <Button Content="{ui:T 'BROWSE BY CATEGORY'}" Command="{Binding BrowseCommand}" Classes="quiet"
-                        HorizontalAlignment="Left" Margin="0,0,0,4" />
+                <!-- The game's list of material converters, which hides under Rare Collections. -->
+                <WrapPanel Margin="0,0,0,4">
+                    <Button Content="{ui:T 'BROWSE BY CATEGORY'}" Command="{Binding BrowseCommand}" Classes="quiet"
+                            Margin="0,0,10,6" />
+                    <Button Content="{ui:T 'CONVERTERS'}" Command="{Binding ConvertersCommand}" Classes="quiet"
+                            Margin="0,0,10,6" />
+                    <Button Content="{ui:T 'SKYSCALE'}" Command="{Binding SkyscaleCommand}" Classes="quiet"
+                            Margin="0,0,10,6" />
+                </WrapPanel>
                 <TextBlock Text="{ui:T 'CLOSEST TO FINISHING'}" Classes="heading" />
                 <TextBlock Text="{Binding Summary}" Classes="caption" />
                 <TextBlock Text="{Binding Notice}" IsVisible="{Binding HasNotice}" Classes="caption" />

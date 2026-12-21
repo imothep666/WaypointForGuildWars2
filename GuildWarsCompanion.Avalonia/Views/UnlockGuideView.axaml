@@ -1,0 +1,98 @@
+<shell:PageView xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:shell="using:GuildWarsCompanion.Ava.Shell"
+                xmlns:vm="using:GuildWarsCompanion.ViewModels"
+                xmlns:services="using:GuildWarsCompanion.Services"
+                xmlns:ui="using:GuildWarsCompanion.Ava.Ui"
+                x:Class="GuildWarsCompanion.Ava.Views.UnlockGuideView"
+                x:DataType="vm:UnlockGuideViewModel"
+                PageTitle="{Binding Title}">
+
+    <RefreshContainer RefreshRequested="OnPullRefresh">
+        <ScrollViewer>
+            <StackPanel Margin="20,18,20,32" Spacing="14">
+                <TextBlock Text="{Binding EmptyMessage}" Classes="caption" HorizontalAlignment="Center"
+                           IsVisible="{Binding Guide, Converter={x:Static ObjectConverters.IsNull}}" Margin="0,32" />
+                <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Classes="error" />
+
+                <!-- Whether the account has it already: the answer to the first question. -->
+                <Grid ColumnDefinitions="4,*" MinHeight="56"
+                      IsVisible="{Binding Guide, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <Border Background="{Binding Guide.EdgeColor, Converter={x:Static ui:Paint.Brush}, FallbackValue={x:Null}}" />
+                    <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center" Margin="14,0,0,0">
+                        <TextBlock Text="{Binding Guide.Name, FallbackValue=''}" FontSize="17" />
+                        <TextBlock Text="{Binding Guide.StateText, FallbackValue=''}" Classes="caption"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Each way in, stage by stage. Story steps tick once something after them shows. -->
+                <ItemsControl ItemsSource="{Binding Paths}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="services:UnlockPathView">
+                            <StackPanel Spacing="8" Margin="0,0,0,18">
+                                <Border Classes="rule" />
+                                <TextBlock Text="{Binding Heading}" Classes="heading small" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding StateText}" Classes="figure"
+                                           Foreground="{StaticResource BrassBrush}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Requires}" Classes="caption" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Note}" Classes="caption small"
+                                           Foreground="{StaticResource VellumBrush}" TextWrapping="Wrap" />
+
+                                <ItemsControl ItemsSource="{Binding Stages}" Margin="0,6,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="services:UnlockStageView">
+                                            <StackPanel Margin="0,0,0,10">
+                                                <!-- The collection that counts this stage's parts. -->
+                                                <Button Classes="row" Click="OnHeadingClicked"
+                                                        IsVisible="{Binding HasHeading}" Margin="0,0,0,4">
+                                                    <Grid ColumnDefinitions="4,*,Auto" MinHeight="44">
+                                                        <Border Background="{Binding Heading.EdgeColor, Converter={x:Static ui:Paint.Brush}, FallbackValue={x:Null}}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Heading.Text, FallbackValue=''}"
+                                                                   FontSize="16" VerticalAlignment="Center"
+                                                                   Margin="14,0,8,0" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Grid.Column="2" Classes="chevron" VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </Button>
+                                                <!-- Parts of a collection sit under it; a stage of its own does not. -->
+                                                <Grid ColumnDefinitions="Auto,*">
+                                                <Border Width="16" IsVisible="{Binding HasHeading}" />
+                                                <ItemsControl Grid.Column="1" ItemsSource="{Binding Lines}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="services:GoalLine">
+                                                            <Button Classes="row" Click="OnLineClicked" Margin="0,0,0,4">
+                                                                <Grid ColumnDefinitions="4,*,Auto,Auto" MinHeight="40">
+                                                                    <Border Background="{Binding EdgeColor, Converter={x:Static ui:Paint.Brush}}" />
+                                                                    <TextBlock Grid.Column="1" Text="{Binding Text}"
+                                                                               VerticalAlignment="Center" Margin="14,6,8,6"
+                                                                               TextWrapping="Wrap" />
+                                                                    <TextBlock Grid.Column="2" Text="{Binding Note}"
+                                                                               IsVisible="{Binding HasNote}" Classes="figure"
+                                                                               FontSize="12" VerticalAlignment="Center"
+                                                                               Foreground="{Binding EdgeColor, Converter={x:Static ui:Paint.Brush}}"
+                                                                               Margin="0,0,8,0" />
+                                                                    <TextBlock Grid.Column="3" Classes="chevron"
+                                                                               IsVisible="{Binding CanOpen}"
+                                                                               VerticalAlignment="Center" />
+                                                                </Grid>
+                                                            </Button>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                </Grid>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Button Content="{ui:T 'OPEN ON THE WIKI'}" Command="{Binding OpenWikiCommand}"
+                        IsVisible="{Binding Guide, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        Classes="quiet" HorizontalAlignment="Left" />
+            </StackPanel>
+        </ScrollViewer>
+    </RefreshContainer>
+</shell:PageView>

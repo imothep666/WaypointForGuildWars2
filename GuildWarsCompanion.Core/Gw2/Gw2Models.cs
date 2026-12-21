@@ -484,6 +484,11 @@ public sealed record AccountLuck(
 ///
 /// <see cref="Max"/> is the current tier's target, not the final one: a slayer achievement
 /// with tiers at 10/100/500 reports max 100 while you are working through the second.
+///
+/// <see cref="Unlocked"/> is only ever sent for achievements flagged <c>RequiresUnlock</c>, and
+/// only once they are unlocked. A locked one is not in the account's list at all: checked on a
+/// real account on 2026-12-21, where every such entry said <c>true</c> and the locked skyscale
+/// collections were simply missing.
 /// </summary>
 public sealed record AccountAchievement(
     [property: JsonPropertyName("id")] int Id,
@@ -491,7 +496,8 @@ public sealed record AccountAchievement(
     [property: JsonPropertyName("max")] int Max,
     [property: JsonPropertyName("done")] bool Done,
     [property: JsonPropertyName("repeated")] int Repeated,
-    [property: JsonPropertyName("bits")] IReadOnlyList<int>? Bits = null);
+    [property: JsonPropertyName("bits")] IReadOnlyList<int>? Bits = null,
+    [property: JsonPropertyName("unlocked")] bool? Unlocked = null);
 
 /// <summary>
 /// GET /v2/achievements — the static half. There are over eight thousand, so these are only

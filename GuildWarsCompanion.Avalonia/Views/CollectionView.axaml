@@ -29,13 +29,13 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="services:CollectionRow">
                                 <Button Classes="row" Click="OnRowClicked">
-                                    <Grid ColumnDefinitions="4,Auto,*,Auto" RowDefinitions="Auto,Auto,*"
+                                    <Grid ColumnDefinitions="4,Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,*"
                                           Margin="20,0" MinHeight="56">
                                         <!-- Brass while it is still something to go and get. -->
-                                        <Border Grid.RowSpan="3"
+                                        <Border Grid.RowSpan="4"
                                                 Background="{Binding EdgeColor, Converter={x:Static ui:Paint.Brush}}" />
                                         <!-- Map steps have no picture; the column collapses. -->
-                                        <Image Grid.RowSpan="3" Grid.Column="1"
+                                        <Image Grid.RowSpan="4" Grid.Column="1"
                                                ui:WebImage.Url="{Binding IconUrl}"
                                                IsVisible="{Binding HasIcon}" Width="28" Height="28"
                                                VerticalAlignment="Center" Margin="12,0,0,0" />
@@ -52,6 +52,18 @@
                                                    Text="{Binding How}" IsVisible="{Binding HasHow}"
                                                    Classes="caption small" Foreground="{StaticResource VellumBrush}"
                                                    TextWrapping="Wrap" Margin="16,0,0,10" />
+                                        <!-- The achievement that gives it, opened with its whole chain. -->
+                                        <Button Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" Classes="row"
+                                                IsVisible="{Binding HasUnlock}" Click="OnUnlockClicked"
+                                                Margin="16,0,0,10" Padding="0">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Text="{Binding Unlock.Text, FallbackValue=''}"
+                                                           Classes="caption small" Foreground="{StaticResource BrassBrush}"
+                                                           TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Classes="chevron" VerticalAlignment="Center"
+                                                           Margin="8,0,0,0" />
+                                            </Grid>
+                                        </Button>
                                     </Grid>
                                 </Button>
                             </DataTemplate>

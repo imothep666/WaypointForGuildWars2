@@ -33,8 +33,18 @@ internal sealed record Named(int Id, string Name, string? Icon);
 /// <summary>One entry of a collection, named and ticked.</summary>
 public sealed record CollectionRow(
     string Name, string Kind, bool Done, bool ShowKind, string? IconUrl = null,
-    int? ItemId = null, int Index = -1, string? How = null)
+    int? ItemId = null, int Index = -1, string? How = null, Unlock? Unlock = null)
 {
+    /// <summary>An item some achievement gives: that achievement opens from the row.</summary>
+    public bool HasUnlock => Unlock is not null;
+
+    /// <summary>
+    /// Not ticked here, but the achievement that gives it is done, so it was received. The
+    /// Wizard's Gobbler collection ticks only after a visit to Lion's Arch; this is what it
+    /// will say then.
+    /// </summary>
+    public bool Received => !Done && Unlock is { Done: true };
+
     public bool HasIcon => !string.IsNullOrWhiteSpace(IconUrl);
 
     /// <summary>Where the wiki says it comes from, once that has been read.</summary>
@@ -52,9 +62,9 @@ public sealed record CollectionRow(
         ItemId is null && Kind == "Step" ? Wiki.SearchTerm(Name) : Name, Gw2Language.Current);
 
     /// <summary>Quiet once held; brass while it is still something to go and get.</summary>
-    public Color EdgeColor => Done ? Theme.Banked : Theme.Brass;
+    public Color EdgeColor => Done || Received ? Theme.Banked : Theme.Brass;
 
-    public string StatusText => Done ? L.T("have it") : L.T("still needed");
+    public string StatusText => Done ? L.T("have it") : Received ? L.T("received") : L.T("still needed");
 
     /// <summary>
     /// Most collections are one kind throughout, where "Item" under all fifty rows says
@@ -76,6 +86,56 @@ public sealed record CollectionRow(
     };
 }
 
+/// <summary>The achievement that gives a collection's entry, and how far along it is.</summary>
+public sealed record Unlock(int AchievementId, string Text, bool Done)
+{
+    public string Route => $"achievement?id={AchievementId}";
+}
+
+/// <summary>
+/// Which entries of a collection some achievement gives. Pure, so it is tested on its own.
+/// </summary>
+public static class CollectionUnlocks
+{
+    /// <summary>
+    /// The giving achievement for each entry that is an item some achievement rewards, by the
+    /// entry's index. The collection itself never counts: it may reward one of its own entries.
+    /// </summary>
+    /// <param name="progress">The account's; null when it could not be read.</param>
+    public static IReadOnlyDictionary<int, Unlock> Find(
+        int collectionId,
+        IEnumerable<(int Index, int ItemId)> entries,
+        IReadOnlyDictionary<int, AchievementEntry> rewarding,
+        IReadOnlyDictionary<int, AccountAchievement>? progress)
+    {
+        var found = new Dictionary<int, Unlock>();
+
+        foreach (var (index, itemId) in entries)
+        {
+            if (!rewarding.TryGetValue(itemId, out var giver) || giver.Id == collectionId) continue;
+
+            var account = progress?.GetValueOrDefault(giver.Id);
+
+            var state = account switch
+            {
+                { Done: true } => L.T("done"),
+                { Max: > 0, Current: > 0 } => AchievementProgress.ProgressText(
+                    new Tracked(account.Id, account.Current, account.Max, false)),
+                _ when progress is null => null,
+                _ => L.T("not started")
+            };
+
+            var text = state is null
+                ? L.F("Reward for {0}", giver.Name)
+                : L.F("Reward for {0} · {1}", giver.Name, state);
+
+            found[index] = new Unlock(giver.Id, text, account?.Done == true);
+        }
+
+        return found;
+    }
+}
+
 /// <summary>A collection achievement, opened.</summary>
 public sealed record CollectionView(
     string Name, string? Requirement, string Summary, IReadOnlyList<CollectionRow> Rows, string Note);
@@ -89,8 +149,43 @@ public sealed record CollectionView(
 /// Doing it the other way round would mean forty requests to answer one screen.
 /// </summary>
 public sealed class AchievementService(
-    Gw2Client client, OfflineReader offline, ItemLookup items, AchievementWiki wiki)
+    Gw2Client client, OfflineReader offline, ItemLookup items, AchievementWiki wiki,
+    AchievementCatalogue catalogue)
 {
+    /// <summary>
+    /// For each item entry of a collection that some achievement gives, that achievement and how
+    /// far along it is. Slower than the list the first time on a phone, which reads every
+    /// achievement once to know what gives what, so the rows gain it afterwards.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<int, Unlock>> UnlocksAsync(
+        int id, IEnumerable<CollectionRow> rows, CancellationToken ct = default)
+    {
+        var entries = rows
+            .Where(row => row.ItemId is not null && row.Index >= 0)
+            .Select(row => (row.Index, row.ItemId!.Value))
+            .ToList();
+
+        if (entries.Count == 0) return new Dictionary<int, Unlock>();
+
+        var rewarding = await catalogue.RewardingAsync(ct);
+        if (rewarding.Count == 0) return new Dictionary<int, Unlock>();
+
+        Dictionary<int, AccountAchievement>? progress;
+        try
+        {
+            progress = (await offline.ReadAsync(
+                    "account/achievements", Gw2JsonContext.Default.ListAccountAchievement,
+                    client.GetAccountAchievementsAsync, ct))
+                .Value.ToDictionary(achievement => achievement.Id);
+        }
+        catch (Gw2ApiException)
+        {
+            progress = null;
+        }
+
+        return CollectionUnlocks.Find(id, entries, rewarding, progress);
+    }
+
     /// <summary>
     /// Enough to scroll, few enough to read. Also one bulk request, since the id ceiling is
     /// two hundred.

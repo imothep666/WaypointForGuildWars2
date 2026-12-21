@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuildWarsCompanion.Gw2;
+using GuildWarsCompanion.Host;
 using GuildWarsCompanion.Services;
 
 namespace GuildWarsCompanion.ViewModels;
@@ -11,7 +12,7 @@ namespace GuildWarsCompanion.ViewModels;
 /// items gained and spent, the progress made — and the fortnight of sessions the ledger keeps.
 /// </summary>
 public sealed partial class SessionViewModel(LedgerService ledger, ApiKeySession session, TestEvidence evidence)
-    : BaseViewModel
+    : BaseViewModel, IQueryTarget
 {
     /// <summary>"Last session", "This session".</summary>
     [ObservableProperty] private string? _title;
@@ -61,10 +62,20 @@ public sealed partial class SessionViewModel(LedgerService ledger, ApiKeySession
 
     protected override string DefaultEmptyMessage => L.T("No session yet: the recap starts with the next time you play.");
 
-    /// <summary>The latest session, as when the page is opened from Today.</summary>
+    /// <summary>The session a route asked for (<c>session?at=</c>, unix seconds), until the page appears.</summary>
+    private DateTimeOffset? _asked;
+
+    public void ApplyQuery(IDictionary<string, object> query) =>
+        _asked = long.TryParse(RouteQuery.Text(query, "at"), out var at) ? DateTimeOffset.FromUnixTimeSeconds(at) : null;
+
+    /// <summary>
+    /// The session the route asked for, as when a currency's page opens one; otherwise the
+    /// latest, as when the page is opened from Today.
+    /// </summary>
     public Task ShowLatestAsync()
     {
-        _shown = null;
+        _shown = _asked;
+        _asked = null;
         return RefreshAsync();
     }
 

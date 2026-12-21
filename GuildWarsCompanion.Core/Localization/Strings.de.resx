@@ -3815,4 +3815,118 @@
   <data name="The game no longer lists this category." xml:space="preserve">
     <value>Das Spiel führt diese Kategorie nicht mehr.</value>
   </data>
+  <data name="next" xml:space="preserve">
+    <value>als Nächstes</value>
+  </data>
+  <data name="next · {0}" xml:space="preserve">
+    <value>als Nächstes · {0}</value>
+  </data>
+  <data name="received" xml:space="preserve">
+    <value>erhalten</value>
+  </data>
+  <data name="Reward for {0}" xml:space="preserve">
+    <value>Belohnung für {0}</value>
+  </data>
+  <data name="Reward for {0} · {1}" xml:space="preserve">
+    <value>Belohnung für {0} · {1}</value>
+  </data>
+  <data name="Skyscale" xml:space="preserve">
+    <value>Himmelsschuppe</value>
+  </data>
+  <data name="SKYSCALE" xml:space="preserve">
+    <value>HIMMELSSCHUPPE</value>
+  </data>
+  <data name="UNLOCK" xml:space="preserve">
+    <value>FREISCHALTUNG</value>
+  </data>
+  <data name="Living World Season 4" xml:space="preserve">
+    <value>Staffel 4 der Lebendigen Welt</value>
+  </data>
+  <data name="Secrets of the Obscure" xml:space="preserve">
+    <value>Secrets of the Obscure</value>
+  </data>
+  <data name="Needs Path of Fire and every episode of Living World Season 4." xml:space="preserve">
+    <value>Braucht Path of Fire und alle Episoden der Staffel 4 der Lebendigen Welt.</value>
+  </data>
+  <data name="Needs Secrets of the Obscure." xml:space="preserve">
+    <value>Braucht Secrets of the Obscure.</value>
+  </data>
+  <data name="The longer way: at least 3 days and 8 hours, since each new collection opens two hours after the last and Skyscale Care takes three days. Only this way trains Rift Repair, which the legendary trinket Vision needs." xml:space="preserve">
+    <value>Der längere Weg: mindestens 3 Tage und 8 Stunden, denn jede neue Sammlung öffnet zwei Stunden nach der letzten, und Himmelsschuppen-Pflege dauert drei Tage. Nur dieser Weg schaltet Riss-Reparatur frei, die das legendäre Schmuckstück Vision braucht.</value>
+  </data>
+  <data name="The quicker way. It does not open the Living World Season 4 mastery track, so Rift Repair and Vision still need the other way. Afterwards the collection A New Look gives a skyscale skin of its own." xml:space="preserve">
+    <value>Der schnellere Weg. Er öffnet die Beherrschungslinie der Staffel 4 nicht, für Riss-Reparatur und Vision braucht es also trotzdem den anderen Weg. Danach gibt die Sammlung „Ein neues Aussehen“ einen eigenen Himmelsschuppen-Skin.</value>
+  </data>
+  <data name="Talk to Gorrik at Skyscale Eyrie in Dragonfall for the next collections." xml:space="preserve">
+    <value>Sprich mit Gorrik am Himmelsschuppen-Horst in Drachensturz, um die nächsten Sammlungen zu bekommen.</value>
+  </data>
+  <data name="Mastery: {0}" xml:space="preserve">
+    <value>Beherrschung: {0}</value>
+  </data>
+  <data name="track {0}, level {1}" xml:space="preserve">
+    <value>Linie {0}, Stufe {1}</value>
+  </data>
+  <data name="{0:N0} of {1:N0} steps" xml:space="preserve">
+    <value>{0:N0} von {1:N0} Schritten</value>
+  </data>
+  <data name="Unlocked on this account." xml:space="preserve">
+    <value>Auf diesem Account freigeschaltet.</value>
+  </data>
+  <data name="Not unlocked yet. Either way below is enough." xml:space="preserve">
+    <value>Noch nicht freigeschaltet. Einer der beiden Wege unten genügt.</value>
+  </data>
+  <data name="Whether it is unlocked needs an API key with the 'unlocks' permission." xml:space="preserve">
+    <value>Ob sie freigeschaltet ist, braucht einen API-Schlüssel mit der Berechtigung „unlocks“.</value>
+  </data>
+  <data name="Nothing to show for this unlock." xml:space="preserve">
+    <value>Zu dieser Freischaltung gibt es nichts zu zeigen.</value>
+  </data>
+  <data name="Locked: this account has not unlocked it yet." xml:space="preserve">
+    <value>Gesperrt: auf diesem Account noch nicht freigeschaltet.</value>
+  </data>
+  <data name="story, A Star to Guide Us (episode 4): opens Sun's Refuge" xml:space="preserve">
+    <value>Story, „Unser Leitstern“ (Episode 4): öffnet die Sonnen-Zuflucht</value>
+  </data>
+  <data name="story, War Eternal (episode 6): the first collection then comes by mail to that character" xml:space="preserve">
+    <value>Story, „Ewiger Krieg“ (Episode 6): danach kommt die erste Sammlung per Post an diesen Charakter</value>
+  </data>
+  <data name="story: the skyscale flies in Secrets of the Obscure maps from then on" xml:space="preserve">
+    <value>Story: ab dann fliegt die Himmelsschuppe auf den Karten von Secrets of the Obscure</value>
+  </data>
+  <data name="{0:ddd HH:mm} · playing now" xml:space="preserve">
+    <value>{0:ddd HH:mm} · spielt gerade</value>
+  </data>
+  <data name="{0:ddd HH:mm}–{1:HH:mm}" xml:space="preserve">
+    <value>{0:ddd HH:mm}–{1:HH:mm}</value>
+  </data>
+  <data name="No history yet: the wallet is recorded about every half hour from now on." xml:space="preserve">
+    <value>Noch kein Verlauf: Die Geldbörse wird ab jetzt etwa jede halbe Stunde festgehalten.</value>
+  </data>
+  <data name="A currency's history needs the 'characters' and 'wallet' permissions: the session ledger keeps it. Create a new key that includes them." xml:space="preserve">
+    <value>Der Verlauf einer Währung braucht die Berechtigungen „characters“ und „wallet“, denn das Sitzungsprotokoll führt ihn. Erstelle einen neuen Schlüssel, der sie enthält.</value>
+  </data>
+  <data name="No change in {0} days" xml:space="preserve">
+    <value>Keine Änderung in {0} Tagen</value>
+  </data>
+  <data name="{0} in {1} days" xml:space="preserve">
+    <value>{0} in {1} Tagen</value>
+  </data>
+  <data name="Recorded since {0:dddd d MMMM HH:mm}. Each step is the net change between two readings, about half an hour apart." xml:space="preserve">
+    <value>Aufgezeichnet seit {0:dddd, d. MMMM HH:mm}. Jede Stufe ist die Nettoänderung zwischen zwei Messungen, die etwa eine halbe Stunde auseinanderliegen.</value>
+  </data>
+  <data name="Each step is the net change between two readings, about half an hour apart." xml:space="preserve">
+    <value>Jede Stufe ist die Nettoänderung zwischen zwei Messungen, die etwa eine halbe Stunde auseinanderliegen.</value>
+  </data>
+  <data name="7 DAYS" xml:space="preserve">
+    <value>7 TAGE</value>
+  </data>
+  <data name="14 DAYS" xml:space="preserve">
+    <value>14 TAGE</value>
+  </data>
+  <data name="BY SESSION" xml:space="preserve">
+    <value>NACH SITZUNG</value>
+  </data>
+  <data name="CONVERTERS" xml:space="preserve">
+    <value>KONVERTER</value>
+  </data>
 </root>

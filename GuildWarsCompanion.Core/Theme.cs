@@ -32,6 +32,12 @@ public static class Theme
     /// <summary>Done and already taken — present, but no longer asking for attention.</summary>
     public static readonly Color Banked = Color.FromArgb("#2C3946");
 
+    /// <summary>A balance that grew: the gold of the coin.</summary>
+    public static readonly Color Gain = Color.FromArgb("#D9A441");
+
+    /// <summary>A balance that shrank: the ember the app warns in.</summary>
+    public static readonly Color Loss = Color.FromArgb("#C0453B");
+
     // The nine professions, in the colours the game uses for them.
     private static readonly Dictionary<string, Color> Professions = new(StringComparer.OrdinalIgnoreCase)
     {
