@@ -37,10 +37,15 @@ public sealed record UnlockStage(int? Heading, IReadOnlyList<UnlockStep> Steps);
 public sealed record UnlockPath(string Title, string Requires, string Note, IReadOnlyList<UnlockStage> Stages);
 
 /// <summary>Something the game unlocks by a route the API does not link up, written out by hand.</summary>
-/// <param name="MountType">The id <c>/v2/account/mounts/types</c> lists once it is unlocked.</param>
+/// <param name="MountType">For a mount, the id <c>/v2/account/mounts/types</c> lists once it is
+/// unlocked; null for anything else.</param>
 /// <param name="WikiPage">The English wiki page, which has the walkthrough.</param>
 public sealed record UnlockGuide(
-    string Key, string Name, string MountType, string WikiPage, IReadOnlyList<UnlockPath> Paths);
+    string Key, string Name, string? MountType, string WikiPage, IReadOnlyList<UnlockPath> Paths)
+{
+    /// <summary>For a legendary, its item id, which <c>/v2/account/legendaryarmory</c> lists once made.</summary>
+    public int? LegendaryItem { get; init; }
+}
 
 /// <summary>
 /// The unlocks written out by hand. The API names no prerequisites for any of the skyscale's
@@ -131,8 +136,201 @@ public static class UnlockGuides
                 ])
         ]);
 
-    public static UnlockGuide? ByKey(string? key) =>
-        string.Equals(key, "skyscale", StringComparison.OrdinalIgnoreCase) ? Skyscale : null;
+    /// <summary>
+    /// The griffon, Path of Fire: the story, a word with the last spearmarshal, then the Open Skies
+    /// collections. The five map collections all count towards Sunspear Sanctuary, whose reward is
+    /// the last book of Sunspear Wisdom; On Wings and a Prayer closes it (wiki, Griffon,
+    /// "Unlocking").
+    /// </summary>
+    public static UnlockGuide Griffon => new(
+        "griffon",
+        L.T("Griffon"),
+        "griffon",
+        "Griffon",
+        [
+            new UnlockPath(
+                L.T("Path of Fire"),
+                L.T("Needs Path of Fire and its story finished."),
+                L.T("Ten of the relics are bought from heart merchants for 25 gold each, 250 gold in all. " +
+                    "Start before you have it: the eggs and events cost nothing."),
+                [
+                    new UnlockStage(null,
+                    [
+                        UnlockStep.Achievement(3631, L.T("story, the epilogue of Path of Fire"))
+                    ]),
+                    new UnlockStage(null,
+                    [
+                        UnlockStep.Story(L.T("Go to the Sunspear Sanctuary above the Yahnur Plateau in the Domain of Vabbi and " +
+                                             "talk to the remains of the last spearmarshal: \"I'll see what I can do.\" " +
+                                             "That opens the Open Skies collections."))
+                    ]),
+                    new UnlockStage(3736, // Open Skies: Sunspear Sanctuary
+                    [
+                        UnlockStep.Achievement(3634), // Crystal Oasis
+                        UnlockStep.Achievement(3686), // Desert Highlands
+                        UnlockStep.Achievement(3834), // Elon Riverlands
+                        UnlockStep.Achievement(3856), // The Desolation
+                        UnlockStep.Achievement(3758)  // Domain of Vabbi
+                    ]),
+                    new UnlockStage(null,
+                    [
+                        UnlockStep.Achievement(3662, L.T("books from Kormir's sanctum; the last is the reward of the collection above")),
+                        UnlockStep.Achievement(3867, L.T("the writings on the pedestal in the sanctuary: then the griffon is yours"))
+                    ])
+                ])
+        ]);
+
+    /// <summary>
+    /// Vision, the Living World Season 4 legendary trinket (wiki, Vision and Vision I: Awakening).
+    /// It needs the skyscale with Rift Repair; each episode's mastery achievement gives a part of
+    /// one of the six Visions collections, which a Trance Stone opens; Vision I's completion opens
+    /// Vision II. The masteries come before the stone: they are in the account's list whether or
+    /// not it was bought, so after it they would tick it. The Mystic Forge recipe after that is in the note, since nothing in the API says
+    /// which gifts are made.
+    /// </summary>
+    public static UnlockGuide Vision => new(
+        "vision",
+        L.T("Vision"),
+        null,
+        "Vision",
+        [
+            new UnlockPath(
+                L.T("Living World Season 4"),
+                L.T("Needs Path of Fire, every episode of Living World Season 4 and the skyscale."),
+                L.T("Afterwards, in the Mystic Forge: the Glimpse from Vision II, a Mystic Tribute, a Gift of Prescience " +
+                    "(the Shattered Gift of Prescience from Vision I, a Gift of Energy, a Gift of the Mists and 100 Icy " +
+                    "Runestones) and a Gift of Arid Mastery make Vision."),
+                [
+                    new UnlockStage(null,
+                    [
+                        UnlockStep.Achievement(4745, L.T("the skyscale; its own guide is under Achievements")),
+                        UnlockStep.Mastery(SkyscaleMastery, 1) // Rift Repair
+                    ]),
+                    new UnlockStage(null,
+                    [
+                        UnlockStep.Achievement(3988, L.T("or the Domain of Istan reward track")),
+                        UnlockStep.Achievement(4093, L.T("or the Sandswept Isles reward track")),
+                        UnlockStep.Achievement(4195, L.T("or the Domain of Kourna reward track")),
+                        UnlockStep.Achievement(4359, L.T("no reward track gives its part")),
+                        UnlockStep.Achievement(4544, L.T("or the Thunderhead Peaks reward track")),
+                        UnlockStep.Achievement(4689, L.T("or the Dragonfall reward track"))
+                    ]),
+                    new UnlockStage(null,
+                    [
+                        UnlockStep.Story(L.T("Buy a Trance Stone from a Volatile Magic merchant in a Season 4 map: " +
+                                             "it opens the six Visions collections."))
+                    ]),
+                    new UnlockStage(4762, // Vision I: Awakening
+                    [
+                        UnlockStep.Achievement(4765), // Visions of Istan
+                        UnlockStep.Achievement(4774), // Visions of Sandswept Isles
+                        UnlockStep.Achievement(4760), // Visions of Kourna
+                        UnlockStep.Achievement(4770), // Visions of Jahai
+                        UnlockStep.Achievement(4764), // Visions of Thunderhead Peaks
+                        UnlockStep.Achievement(4757)  // Visions of Dragonfall
+                    ]),
+                    new UnlockStage(null,
+                    [
+                        UnlockStep.Achievement(4771, L.T("kneel at 20 Season 4 mastery insights"))
+                    ])
+                ])
+        ])
+    {
+        LegendaryItem = 91048
+    };
+
+    /// <summary>
+    /// Aurora, the Living World Season 3 legendary trinket (wiki, Aurora and Aurora: Awakening).
+    /// Four episode achievements each give a converter; the four make the Gleam of Sentience in
+    /// the Mystic Forge, which sells the Sentient Seed that opens Aurora: Awakening and its six
+    /// map Master collections. Those are flagged RequiresUnlock, so they are in the account's list
+    /// only once the seed is used, which is what ticks the seed's step. Completing Awakening opens
+    /// Aurora II, its prerequisite in the API.
+    /// </summary>
+    public static UnlockGuide Aurora => new(
+        "aurora",
+        L.T("Aurora"),
+        null,
+        "Aurora",
+        [
+            new UnlockPath(
+                L.T("Living World Season 3"),
+                L.T("Needs Heart of Thorns and every episode of Living World Season 3."),
+                L.T("Start Draconis Mons Master early: it needs A Henge Away from Home, a druid runestone a day for " +
+                    "16 days. Afterwards, in the Mystic Forge: the Spark of Sentience from Aurora II, a Mystic Tribute, " +
+                    "a Gift of Sentience (the Gift of Valor from Aurora: Awakening, a Gift of Energy, a Gift of the Mists " +
+                    "and 100 Icy Runestones) and a Gift of Draconic Mastery make Aurora."),
+                [
+                    new UnlockStage(null,
+                    [
+                        UnlockStep.Achievement(3053, L.T("episode 1: gives the Sentient Anomaly")),
+                        UnlockStep.Achievement(3129, L.T("episode 2: gives the Sentient Aberration")),
+                        UnlockStep.Achievement(3383, L.T("episode 4: gives the Sentient Oddity")),
+                        UnlockStep.Achievement(3429, L.T("episode 5: gives the Sentient Singularity"))
+                    ]),
+                    new UnlockStage(null,
+                    [
+                        UnlockStep.Story(L.T("Combine the four in the Mystic Forge into the Gleam of Sentience and buy the " +
+                                             "Sentient Seed from it for 1,000 Unbound Magic: it opens Aurora: Awakening."))
+                    ]),
+                    new UnlockStage(3522, // Aurora: Awakening
+                    [
+                        UnlockStep.Achievement(3500), // Bloodstone Fen Master
+                        UnlockStep.Achievement(3529), // Ember Bay Master
+                        UnlockStep.Achievement(3499), // Bitterfrost Frontier Master
+                        UnlockStep.Achievement(3491), // Lake Doric Master
+                        UnlockStep.Achievement(3547), // Draconis Mons Master
+                        UnlockStep.Achievement(3495)  // Siren's Landing Master
+                    ]),
+                    new UnlockStage(null,
+                    [
+                        UnlockStep.Achievement(3489, L.T("infuse Xunlai electrum ingots at places across Tyria"))
+                    ])
+                ])
+        ])
+    {
+        LegendaryItem = 81908
+    };
+
+    /// <summary>
+    /// The siege turtle, End of Dragons (wiki, Siege Turtle, "Unlocking"). Stomping Around counts
+    /// every step, the egg and each talk with Rota among them, so it heads the stage and its
+    /// progress says where the account is; its three collections open one by one through Rota.
+    /// </summary>
+    public static UnlockGuide SiegeTurtle => new(
+        "turtle",
+        L.T("Siege Turtle"),
+        "turtle",
+        "Siege Turtle",
+        [
+            new UnlockPath(
+                L.T("End of Dragons"),
+                L.T("Needs End of Dragons, with the story far enough to open Dragon's End."),
+                L.T("The turtle carries two: whoever rides along is its gunner."),
+                [
+                    new UnlockStage(null,
+                    [
+                        UnlockStep.Story(L.T("Get a turtle egg: from the Dragon's End meta event, The Battle for the Jade Sea, " +
+                                             "or for 200 Writs of Dragon's End from the peddler there. Bring it to Rota in Arborstone."))
+                    ]),
+                    new UnlockStage(6176, // Stomping Around
+                    [
+                        UnlockStep.Achievement(6408, L.T("talk to Rota, then bring the food to Fidget")),
+                        UnlockStep.Achievement(6066, L.T("talk to Rota again, then bring the fillets to Fidget")),
+                        UnlockStep.Achievement(6099, L.T("talk to Rota again; once it is done, Rota hands you the turtle"))
+                    ])
+                ])
+        ]);
+
+    public static UnlockGuide? ByKey(string? key) => key?.ToLowerInvariant() switch
+    {
+        "turtle" => SiegeTurtle,
+        "skyscale" => Skyscale,
+        "griffon" => Griffon,
+        "vision" => Vision,
+        "aurora" => Aurora,
+        _ => null
+    };
 }
 
 /// <summary>One stage of a path as the account stands: its heading line, if any, and its steps.</summary>
@@ -279,11 +477,15 @@ public static class UnlockReading
         return new UnlockPathView(path.Title, path.Requires, path.Note, state, allDone, stages);
     }
 
-    /// <summary>Whether the account has it, in words. Null when the mount list could not be read.</summary>
-    public static string State(bool? unlocked) => unlocked switch
+    /// <summary>
+    /// Whether the account has it, in words. Null when the mount list could not be read.
+    /// <paramref name="ways"/> is how many ways in the guide shows.
+    /// </summary>
+    public static string State(bool? unlocked, int ways = 1) => unlocked switch
     {
         true => L.T("Unlocked on this account."),
-        false => L.T("Not unlocked yet. Either way below is enough."),
+        false when ways > 1 => L.T("Not unlocked yet. Either way below is enough."),
+        false => L.T("Not unlocked yet."),
         null => L.T("Whether it is unlocked needs an API key with the 'unlocks' permission.")
     };
 }
@@ -318,11 +520,11 @@ public sealed class UnlockGuideService(
 
         var progress = await achievements.ProgressAsync(fresh: true, ct: ct);
         var (masteries, masteryNames) = await MasteriesAsync(ct);
-        var unlocked = await UnlockedAsync(guide.MountType, ct);
+        var unlocked = await UnlockedAsync(guide, ct);
 
         return new UnlockGuideView(
             guide.Name,
-            UnlockReading.State(unlocked),
+            UnlockReading.State(unlocked, guide.Paths.Count),
             unlocked,
             guide.WikiPage,
             [.. guide.Paths.Select(path => UnlockReading.Path(path, details, progress, masteries, masteryNames))]);
@@ -333,10 +535,9 @@ public sealed class UnlockGuideService(
         Dictionary<int, int>? reached;
         try
         {
-            reached = (await offline.ReadAsync(
-                    "account/masteries", Gw2JsonContext.Default.ListAccountMastery,
-                    client.GetAccountMasteriesAsync, ct))
-                .Value.ToDictionary(track => track.Id, track => track.Level);
+            reached = AccountMastery.Trained((await offline.ReadAsync(
+                "account/masteries", Gw2JsonContext.Default.ListAccountMastery,
+                client.GetAccountMasteriesAsync, ct)).Value);
         }
         catch (Gw2ApiException)
         {
@@ -358,10 +559,22 @@ public sealed class UnlockGuideService(
         return (reached, names);
     }
 
-    private async Task<bool?> UnlockedAsync(string mountType, CancellationToken ct)
+    /// <summary>Whether the account has it: the mount among its mounts, or the legendary in its armory.</summary>
+    private async Task<bool?> UnlockedAsync(UnlockGuide guide, CancellationToken ct)
     {
         try
         {
+            if (guide.LegendaryItem is { } item)
+            {
+                var armory = await offline.ReadAsync(
+                    "account/legendaryarmory", Gw2JsonContext.Default.ListArmoryEntry,
+                    client.GetLegendaryArmoryAsync, ct);
+
+                return armory.Value.Any(entry => entry.Id == item);
+            }
+
+            if (guide.MountType is not { } mountType) return null;
+
             var mounts = await offline.ReadAsync(
                 "account/mounts/types", Gw2JsonContext.Default.ListString,
                 client.GetAccountMountTypesAsync, ct);

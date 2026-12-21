@@ -12,7 +12,8 @@ namespace GuildWarsCompanion.Services;
 /// </summary>
 public sealed class TodayService(
     Gw2Client client, SnapshotStore snapshots, OfflineReader offline, VaultSignal vaultSignal,
-    FractalService fractals, TestEvidence evidence, Gw2Cache cache, ItemLookup items, FestivalService festivals)
+    FractalService fractals, TestEvidence evidence, Gw2Cache cache, ItemLookup items, FestivalService festivals,
+    AchievementGuideService achievements)
 {
     /// <summary>Dailies roll over at 00:00 UTC; the weekly vault at Monday 07:30 UTC.</summary>
     public static DateTimeOffset NextDailyReset(DateTimeOffset utcNow) =>
@@ -108,6 +109,16 @@ public sealed class TodayService(
         if (week.Count > 0)
             sections.Add(new TodaySection(
                 L.T("This week"), TodaySummary.Of(week), week.OrderBy(r => r.IsComplete)));
+
+        // The guides' daily steps, for a collection under way: after the game's own trackers,
+        // since they are this account's errands rather than the day's.
+        var guides = await GuideDailiesAsync(ct);
+        if (guides.Count > 0)
+        {
+            sections.Add(new TodaySection(
+                L.T("From your guides"), L.T("Steps the game allows only so often a day"), guides, "guides"));
+            evidence.Saw("guide-dailies");
+        }
 
         // After the week: a festival runs for weeks, and what resets tonight comes first.
         var festive = await festivals.SectionsAsync(ct);
@@ -216,6 +227,42 @@ public sealed class TodayService(
         {
             return new TodayRow(L.T("Daily fractals"), 0, 0, null, Route: "fractals", Unread: true);
         }
+    }
+
+    /// <summary>
+    /// The guide steps gated by the day, from the account's achievements. Skyscale Care's count is
+    /// kept twice: the last reading, and the baseline it gives today, so a feed is counted against
+    /// what the collection stood at before the reset however often the page is opened.
+    /// </summary>
+    private async Task<IReadOnlyList<TodayRow>> GuideDailiesAsync(CancellationToken ct)
+    {
+        var progress = await achievements.ProgressAsync(fresh: true, ct: ct);
+        if (progress is null) return [];
+
+        (int Count, bool Known)? baseline = null;
+        if (progress.TryGetValue(GuideDailies.SkyscaleCare, out var care))
+        {
+            const string lastKey = "guide-daily/skyscale-care", baseKey = "guide-daily/skyscale-care/base";
+            var reset = Resets.LastDaily(DateTimeOffset.UtcNow);
+
+            var kept = await snapshots.LoadAsync(baseKey, Gw2JsonContext.Default.ListInt32, ct);
+            var last = await snapshots.LoadAsync(lastKey, Gw2JsonContext.Default.ListInt32, ct);
+
+            baseline = GuideDailies.Baseline(
+                care.Current, kept?.Value,
+                last is { Value: [var count] } read ? (count, read.FetchedAt) : null,
+                reset);
+
+            // A stored copy is not a reading: recording it would date yesterday's count today.
+            if (!OfflineReader.IsStoredOnly)
+            {
+                await snapshots.SaveAsync(baseKey, [GuideDailies.Day(reset), baseline.Value.Count, baseline.Value.Known ? 1 : 0],
+                    Gw2JsonContext.Default.ListInt32, ct);
+                await snapshots.SaveAsync(lastKey, [care.Current], Gw2JsonContext.Default.ListInt32, ct);
+            }
+        }
+
+        return GuideDailies.Rows(progress, baseline);
     }
 
     /// <summary>

@@ -36,7 +36,8 @@ public sealed record CurrencySession(DateTimeOffset Key, string When, string Cha
 }
 
 /// <summary>
-/// One currency's history, read out of the session ledger.
+/// One currency's history, read out of the session ledger, and beyond its fortnight out of the
+/// day table, which keeps each day's last reading for a year.
 ///
 /// The API keeps no history of the wallet; the ledger does, a point every half hour or so for a
 /// fortnight (see <see cref="LedgerService"/>). Between two points only the difference is known,
@@ -101,6 +102,47 @@ public static class CurrencyHistory
         return days;
     }
 
+    /// <summary>
+    /// The day table's points up to where the ledger's own begin, then the ledger's: a reading a
+    /// day for the year, and every reading for the last fortnight.
+    /// </summary>
+    public static IReadOnlyList<LedgerPoint> Merge(IReadOnlyList<LedgerPoint> days, IReadOnlyList<LedgerPoint> points) =>
+        points.Count == 0
+            ? days
+            : [.. days.Where(day => day.At < points[0].At), .. points];
+
+    /// <summary>
+    /// The net change in each of the <paramref name="count"/> months ending with the one
+    /// <paramref name="lastDay"/> falls in, labelled with the month's short name: a year at a glance,
+    /// where 365 bars would be hairs.
+    /// </summary>
+    public static IReadOnlyList<CurrencyDay> Months(
+        IReadOnlyList<LedgerPoint> points, int currencyId, DateTime lastDay, int count, TimeZoneInfo zone)
+    {
+        var readings = Readings(points, currencyId);
+        var first = new DateTime(lastDay.Year, lastDay.Month, 1);
+        var months = new List<CurrencyDay>();
+
+        for (var i = count - 1; i >= 0; i--)
+        {
+            var month = first.AddMonths(-i);
+            var start = Start(month, zone);
+            var end = Start(month.AddMonths(1), zone);
+
+            var opening = readings.LastOrDefault(reading => reading.At < start)
+                          ?? readings.FirstOrDefault(reading => reading.At >= start && reading.At < end);
+            var closing = readings.LastOrDefault(reading => reading.At < end);
+
+            var change = opening is null || closing is null || closing.At < start ? 0 : closing.Value - opening.Value;
+            months.Add(new CurrencyDay(month, change, month.ToString("MMM")));
+        }
+
+        return months;
+    }
+
+    /// <summary>The start of a local day as a moment; midnight, or the hour after on a day the clocks skip it.</summary>
+    public static DateTimeOffset StartOf(DateTime day, TimeZoneInfo zone) => Start(day, zone);
+
     /// <summary>The net change over the steps, last less first; zero without any.</summary>
     public static long Change(IReadOnlyList<CurrencyStep> steps) =>
         steps.Count == 0 ? 0 : steps[^1].Value - steps[0].Value;
@@ -150,7 +192,12 @@ public static class CurrencyHistory
         return new DateTimeOffset(local, zone.GetUtcOffset(local));
     }
 
-    /// <summary>A week gets weekday names; a fortnight, too narrow for them, the day of the month.</summary>
+    /// <summary>
+    /// A week gets weekday names; a fortnight, too narrow for them, the day of the month; a month
+    /// only every fifth day and the first, so the numbers do not run into each other.
+    /// </summary>
     private static string Label(DateTime day, int count) =>
-        count <= 7 ? day.ToString("ddd") : day.Day.ToString();
+        count <= 7 ? day.ToString("ddd")
+        : count <= 14 || day.Day == 1 || day.Day % 5 == 0 && day.Day < 30 ? day.Day.ToString()
+        : "";
 }

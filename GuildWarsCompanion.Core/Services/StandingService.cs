@@ -14,7 +14,9 @@ public sealed record StandingView(
 /// fractal level and WvW rank — were already arriving in the /v2/account response and being
 /// discarded, which is the cheapest kind of missing feature.
 /// </summary>
-public sealed class StandingService(Gw2Client client, ApiKeySession session, OfflineReader offline, TestEvidence evidence)
+public sealed class StandingService(
+    Gw2Client client, ApiKeySession session, OfflineReader offline, TestEvidence evidence,
+    AchievementGuideService achievements)
 {
     public async Task<StandingView> GetAsync(CancellationToken ct = default)
     {
@@ -64,6 +66,76 @@ public sealed class StandingService(Gw2Client client, ApiKeySession session, Off
             Access.Expansions(account.Access),
             Access.Summarise(account.Access),
             magicFind);
+    }
+
+    /// <summary>
+    /// The mounts and the guided legendaries, against what the account has. Each half on its
+    /// own: a key that cannot read the armory still shows its mounts.
+    /// </summary>
+    public async Task<IReadOnlyList<KeyUnlockGroup>> KeyUnlocksAsync(CancellationToken ct = default)
+    {
+        List<string>? mounts = null;
+        if (session.HasPermission(Gw2Permissions.Unlocks))
+        {
+            try
+            {
+                mounts = (await offline.ReadAsync(
+                    "account/mounts/types", Gw2JsonContext.Default.ListString,
+                    client.GetAccountMountTypesAsync, ct)).Value;
+            }
+            catch (Gw2ApiException)
+            {
+                // Said as unreadable rather than as nothing unlocked.
+            }
+        }
+
+        List<int>? armory = null;
+        if (session.HasPermission(Gw2Permissions.Unlocks) && session.HasPermission(Gw2Permissions.Inventories))
+        {
+            try
+            {
+                armory = (await offline.ReadAsync(
+                        "account/legendaryarmory", Gw2JsonContext.Default.ListArmoryEntry,
+                        client.GetLegendaryArmoryAsync, ct))
+                    .Value.Select(entry => entry.Id).ToList();
+            }
+            catch (Gw2ApiException)
+            {
+            }
+        }
+
+        List<AccountMastery>? masteries = null;
+        if (session.HasPermission(Gw2Permissions.Progression))
+        {
+            try
+            {
+                masteries = (await offline.ReadAsync(
+                    "account/masteries", Gw2JsonContext.Default.ListAccountMastery,
+                    client.GetAccountMasteriesAsync, ct)).Value;
+            }
+            catch (Gw2ApiException)
+            {
+            }
+        }
+
+        List<int>? skiffs = null;
+        if (session.HasPermission(Gw2Permissions.Unlocks))
+        {
+            try
+            {
+                skiffs = (await offline.ReadAsync(
+                    "account/skiffs", Gw2JsonContext.Default.ListInt32,
+                    token => client.GetAccountUnlocksAsync("account/skiffs", token), ct)).Value;
+            }
+            catch (Gw2ApiException)
+            {
+            }
+        }
+
+        // Null without "progression", as the journals are read only through it.
+        var progress = await achievements.ProgressAsync(ct: ct);
+
+        return KeyUnlocks.Read(mounts, armory, masteries, skiffs, progress);
     }
 
     /// <summary>

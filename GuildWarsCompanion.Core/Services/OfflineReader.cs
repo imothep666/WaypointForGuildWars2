@@ -34,6 +34,10 @@ public sealed class OfflineReader(SnapshotStore store)
     /// </summary>
     /// <remarks>To be opened in an async method: the scope then ends with that method's flow and
     /// cannot leak into its caller's.</remarks>
+    /// <summary>Whether this flow is inside <see cref="StoredOnly"/>: for a caller that keeps its
+    /// own bookkeeping and must not record a stored copy as a fresh reading.</summary>
+    public static bool IsStoredOnly => KeptOnly.Value;
+
     public static IDisposable StoredOnly()
     {
         KeptOnly.Value = true;

@@ -36,6 +36,10 @@
                             Command="{Binding ShowRangeCommand}" CommandParameter="7" />
                     <Button Content="{ui:T '14 DAYS'}" Classes="quiet" Classes.on="{Binding IsFortnight}" Padding="14,8"
                             Command="{Binding ShowRangeCommand}" CommandParameter="14" />
+                    <Button Content="{ui:T '30 DAYS'}" Classes="quiet" Classes.on="{Binding IsMonth}" Padding="14,8"
+                            Command="{Binding ShowRangeCommand}" CommandParameter="30" />
+                    <Button Content="{ui:T '1 YEAR'}" Classes="quiet" Classes.on="{Binding IsYear}" Padding="14,8"
+                            Command="{Binding ShowRangeCommand}" CommandParameter="365" />
                 </StackPanel>
 
                 <TextBlock Text="{Binding EmptyMessage}" Classes="caption" TextWrapping="Wrap"

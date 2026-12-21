@@ -144,18 +144,22 @@ public class UnlockGuideTests
         Assert.Equal("achievement?id=10", Read([]).Stages[1].Heading!.Route);
     }
 
-    [Fact]
-    public void The_skyscale_has_two_ways_and_every_step_names_a_real_thing()
-    {
-        var skyscale = UnlockGuides.Skyscale;
+    public static TheoryData<string, int> Guides => new() { { "skyscale", 2 }, { "griffon", 1 }, { "vision", 1 }, { "aurora", 1 }, { "turtle", 1 } };
 
-        Assert.Equal(2, skyscale.Paths.Count);
-        Assert.Equal("skyscale", UnlockGuides.ByKey("SKYSCALE")?.Key);
-        Assert.All(skyscale.Paths.SelectMany(path => path.Stages).SelectMany(stage => stage.Steps),
+    [Theory]
+    [MemberData(nameof(Guides))]
+    public void Each_guide_has_its_ways_and_every_step_names_a_real_thing(string key, int ways)
+    {
+        var guide = UnlockGuides.ByKey(key.ToUpperInvariant())!;
+
+        Assert.Equal((key, ways), (guide.Key, guide.Paths.Count));
+        // A mount is read from the account's mounts, a legendary from its armory.
+        Assert.True(guide.MountType == key ^ guide.LegendaryItem is not null);
+        Assert.All(guide.Paths.SelectMany(path => path.Stages).SelectMany(stage => stage.Steps),
             step => Assert.True(step.Kind == UnlockStepKind.Story ? step.Text is { Length: > 0 } : step.Id > 0));
 
         // No achievement twice: a repeat would tick twice and say "next" twice.
-        var ids = skyscale.Paths.SelectMany(path => path.Stages)
+        var ids = guide.Paths.SelectMany(path => path.Stages)
             .SelectMany(stage => stage.Steps.Where(step => step.Kind == UnlockStepKind.Achievement).Select(step => step.Id)
                 .Concat(stage.Heading is { } heading ? [heading] : []))
             .ToList();
@@ -165,6 +169,9 @@ public class UnlockGuideTests
     [Fact]
     public void The_mount_state_says_what_is_known() =>
         Assert.Equal(
-            ["Unlocked on this account.", "Not unlocked yet. Either way below is enough."],
-            new bool?[] { true, false }.Select(UnlockReading.State));
+            ["Unlocked on this account.", "Not unlocked yet. Either way below is enough.", "Not unlocked yet."],
+            [UnlockReading.State(true, 2), UnlockReading.State(false, 2), UnlockReading.State(false, 1)]);
+
+    [Fact]
+    public void An_unknown_guide_is_none() => Assert.Null(UnlockGuides.ByKey("raptor"));
 }

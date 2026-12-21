@@ -1,0 +1,87 @@
+<shell:PageView xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:shell="using:GuildWarsCompanion.Ava.Shell"
+                xmlns:vm="using:GuildWarsCompanion.ViewModels"
+                xmlns:services="using:GuildWarsCompanion.Services"
+                xmlns:ui="using:GuildWarsCompanion.Ava.Ui"
+                x:Class="GuildWarsCompanion.Ava.Views.MonumentsView"
+                x:DataType="vm:MonumentsViewModel">
+
+    <RefreshContainer RefreshRequested="OnPullRefresh">
+        <ScrollViewer>
+            <StackPanel Margin="20,18,20,32" Spacing="14">
+                <TextBlock Text="{Binding EmptyMessage}" Classes="caption" HorizontalAlignment="Center"
+                           IsVisible="{Binding !IsRead}" Margin="0,32" />
+                <TextBlock Text="{Binding Notice}" IsVisible="{Binding HasNotice}" Classes="caption"
+                           TextWrapping="Wrap" />
+                <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Classes="error" />
+
+                <!-- The hall's tracks: each mastery climbs with its category's objectives. -->
+                <ItemsControl ItemsSource="{Binding Tracks}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="services:MonumentTrack">
+                            <Button Classes="row" Click="OnTrackClicked" Margin="0,0,0,6">
+                                <Grid ColumnDefinitions="4,*,Auto">
+                                    <Border Background="{Binding EdgeColor, Converter={x:Static ui:Paint.Brush}}" />
+                                    <StackPanel Grid.Column="1" Spacing="5" Margin="14,8,10,8">
+                                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" />
+                                        <TextBlock Text="{Binding Line}" Classes="figure" FontSize="12"
+                                                   Foreground="{StaticResource BrassBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Classes="chevron" VerticalAlignment="Center" />
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- The hall's own currency; opens its history. -->
+                <Button Classes="row" Command="{Binding OpenTokenCommand}" IsVisible="{Binding HasToken}">
+                    <Grid ColumnDefinitions="4,*,Auto,Auto" MinHeight="44">
+                        <Border Background="{StaticResource BrassBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Token.Name, FallbackValue=''}"
+                                   VerticalAlignment="Center" Margin="14,0,8,0" />
+                        <TextBlock Grid.Column="2" Text="{Binding Token.Amount, FallbackValue=''}" Classes="figure"
+                                   Foreground="{StaticResource BrassBrush}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Classes="chevron" VerticalAlignment="Center" Margin="10,0,0,0" />
+                    </Grid>
+                </Button>
+
+                <!-- Each category of objectives: how many are done, then the open ones. -->
+                <ItemsControl ItemsSource="{Binding Categories}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="services:MonumentCategory">
+                            <StackPanel Spacing="8" Margin="0,8,0,6">
+                                <Border Classes="rule" />
+                                <TextBlock Text="{Binding Heading}" Classes="heading" />
+                                <TextBlock Text="{Binding Summary}" Classes="caption" />
+                                <ItemsControl ItemsSource="{Binding Open}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="services:MonumentObjective">
+                                            <Button Classes="row" Click="OnObjectiveClicked" Margin="0,0,0,2">
+                                                <Grid ColumnDefinitions="4,*,Auto" MinHeight="40">
+                                                    <Border Background="{StaticResource BrassBrush}" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Name}" TextWrapping="Wrap"
+                                                               VerticalAlignment="Center" Margin="14,6,8,6" />
+                                                    <TextBlock Grid.Column="2" Classes="chevron" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- The original game's hall, counted in points. -->
+                <StackPanel Spacing="8" Margin="0,8,0,0" IsVisible="{Binding HasLegacy}">
+                    <Border Classes="rule" />
+                    <TextBlock Text="{ui:T 'GUILD WARS 1'}" Classes="heading" />
+                    <TextBlock Text="{Binding Legacy.Line, FallbackValue=''}" Classes="caption" TextWrapping="Wrap" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </RefreshContainer>
+</shell:PageView>

@@ -27,6 +27,16 @@
                             Margin="0,0,10,6" />
                     <Button Content="{ui:T 'SKYSCALE'}" Command="{Binding SkyscaleCommand}" Classes="quiet"
                             Margin="0,0,10,6" />
+                    <Button Content="{ui:T 'GRIFFON'}" Command="{Binding GriffonCommand}" Classes="quiet"
+                            Margin="0,0,10,6" />
+                    <Button Content="{ui:T 'VISION'}" Command="{Binding VisionCommand}" Classes="quiet"
+                            Margin="0,0,10,6" />
+                    <Button Content="{ui:T 'AURORA'}" Command="{Binding AuroraCommand}" Classes="quiet"
+                            Margin="0,0,10,6" />
+                    <Button Content="{ui:T 'SIEGE TURTLE'}" Command="{Binding SiegeTurtleCommand}" Classes="quiet"
+                            Margin="0,0,10,6" />
+                    <Button Content="{ui:T 'HALL OF MONUMENTS'}" Command="{Binding MonumentsCommand}" Classes="quiet"
+                            Margin="0,0,10,6" />
                 </WrapPanel>
                 <TextBlock Text="{ui:T 'CLOSEST TO FINISHING'}" Classes="heading" />
                 <TextBlock Text="{Binding Summary}" Classes="caption" />

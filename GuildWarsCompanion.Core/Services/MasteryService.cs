@@ -45,10 +45,9 @@ public sealed class MasteryService(Gw2Client client, ApiKeySession session, Offl
             "account/mastery/points", Gw2JsonContext.Default.MasteryPoints,
             client.GetMasteryPointsAsync, ct)).Value;
 
-        var trained = (await offline.ReadAsync(
-                "account/masteries", Gw2JsonContext.Default.ListAccountMastery,
-                client.GetAccountMasteriesAsync, ct))
-            .Value.ToDictionary(entry => entry.Id, entry => entry.Level);
+        var trained = AccountMastery.Trained((await offline.ReadAsync(
+            "account/masteries", Gw2JsonContext.Default.ListAccountMastery,
+            client.GetAccountMasteriesAsync, ct)).Value);
 
         var regions = (points?.Totals ?? [])
             .Select(total => new RegionPoints(total.Region, total.Earned, total.Spent))

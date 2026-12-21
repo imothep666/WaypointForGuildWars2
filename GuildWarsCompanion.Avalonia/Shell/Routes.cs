@@ -82,6 +82,7 @@ public static class Routes
         new("achievement-category", L.T("CATEGORY"), () => new AchievementCategoryView(),
             typeof(AchievementCategoryViewModel)),
         new("unlock-guide", L.T("UNLOCK"), () => new UnlockGuideView(), typeof(UnlockGuideViewModel)),
+        new("monuments", L.T("HALL OF MONUMENTS"), () => new MonumentsView(), typeof(MonumentsViewModel)),
         new("item", L.T("ITEM"), () => new ItemView(), typeof(ItemViewModel)),
         new("settings", L.T("SETTINGS"), () => new SettingsView(), typeof(SettingsViewModel)),
         new("wallet", L.T("WALLET"), () => new WalletView(), typeof(WalletViewModel)),

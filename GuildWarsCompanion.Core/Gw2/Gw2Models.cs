@@ -318,10 +318,18 @@ public sealed record MasteryLevel(
 ///
 /// <see cref="Level"/> is a <em>0-indexed</em> reference into the track's levels, so a track
 /// showing 4 has five levels done. Reading it as a count is off by one on every trained track.
+///
+/// Null when the track is unlocked but nothing in it is trained yet: the API leaves the field
+/// out then. Read as a plain int it became 0, which says the first level is done.
 /// </summary>
 public sealed record AccountMastery(
     [property: JsonPropertyName("id")] int Id,
-    [property: JsonPropertyName("level")] int Level);
+    [property: JsonPropertyName("level")] int? Level = null)
+{
+    /// <summary>The trained tracks, by how far along each is; unlocked but untrained ones left out.</summary>
+    public static Dictionary<int, int> Trained(IEnumerable<AccountMastery> tracks) =>
+        tracks.Where(track => track.Level is not null).ToDictionary(track => track.Id, track => track.Level!.Value);
+}
 
 /// <summary>Points at the stat set an item carries, e.g. 161 for Berserker's.</summary>
 public sealed record InfixUpgrade([property: JsonPropertyName("id")] int Id);

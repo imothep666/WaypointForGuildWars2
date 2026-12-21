@@ -2,12 +2,13 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuildWarsCompanion.Gw2;
+using GuildWarsCompanion.Host;
 using GuildWarsCompanion.Services;
 
 namespace GuildWarsCompanion.ViewModels;
 
 public sealed partial class StandingViewModel(
-    StandingService standing, HomeService home, ApiKeySession session)
+    StandingService standing, HomeService home, ApiKeySession session, INavigator navigator)
     : BaseViewModel
 {
     [ObservableProperty] private string? _footnote;
@@ -34,6 +35,11 @@ public sealed partial class StandingViewModel(
     [ObservableProperty] private string? _catSummary;
     [ObservableProperty] private string? _homeNote;
 
+    /// <summary>The mounts and the guided legendaries: what is unlocked, and the way to the rest.</summary>
+    public ObservableCollection<KeyUnlockGroup> KeyUnlocks { get; } = [];
+
+    public bool HasKeyUnlocks => KeyUnlocks.Count > 0;
+
     public bool HasHome => Nodes.Count > 0;
 
     public bool HasExpansions => Expansions.Count > 0;
@@ -47,6 +53,7 @@ public sealed partial class StandingViewModel(
         Expansions.Clear();
         Nodes.Clear();
         Cats.Clear();
+        KeyUnlocks.Clear();
         MagicFind = null;
 
         await session.EnsureRestoredAsync(ct);
@@ -77,6 +84,10 @@ public sealed partial class StandingViewModel(
         MagicFind = view.MagicFind;
         OnPropertyChanged(nameof(HasExpansions));
 
+        foreach (var group in await standing.KeyUnlocksAsync(ct))
+            KeyUnlocks.Add(group);
+        OnPropertyChanged(nameof(HasKeyUnlocks));
+
         await LoadHomeAsync(ct);
 
         Footnote = view.HasAny ? view.Note : null;
@@ -85,6 +96,10 @@ public sealed partial class StandingViewModel(
         if (!view.HasAny)
             Notice = L.T("Nothing to report: no luck consumed, no fractals, no WvW rank.");
     });
+
+    /// <summary>Opens the guide to a mount or a legendary.</summary>
+    [RelayCommand]
+    public Task OpenGuideAsync(string key) => navigator.GoToAsync($"unlock-guide?key={key}");
 
     /// <summary>
     /// The home instance, loaded alongside. Kept from taking the screen down with it: the

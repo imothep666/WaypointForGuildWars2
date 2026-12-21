@@ -90,6 +90,45 @@
                     <TextBlock Text="{ui:T 'Expansion emblems are ArenaNet\'s, from the Guild Wars 2 Wiki.'}"
                                Classes="caption small" Margin="0,4,0,0" />
 
+                    <!-- The mounts and the guided legendaries: what is in, and the way to the
+                         rest. A row with a guide opens it; the others say how to get there. -->
+                    <ItemsControl ItemsSource="{Binding KeyUnlocks}" IsVisible="{Binding HasKeyUnlocks}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="services:KeyUnlockGroup">
+                                <StackPanel Spacing="10" Margin="0,8,0,6">
+                                    <Border Classes="rule" />
+                                    <TextBlock Text="{Binding Heading}" Classes="heading" />
+                                    <TextBlock Text="{Binding Summary}" Classes="caption" />
+                                    <ItemsControl ItemsSource="{Binding Rows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="services:KeyUnlock">
+                                                <Button Classes="row" Click="OnKeyUnlockClicked"
+                                                        IsHitTestVisible="{Binding HasGuide}" Margin="0,0,0,2">
+                                                    <Grid ColumnDefinitions="4,*,Auto,Auto" RowDefinitions="Auto,Auto"
+                                                          MinHeight="44">
+                                                        <Border Grid.RowSpan="2"
+                                                                Background="{Binding EdgeColor, Converter={x:Static ui:Paint.Brush}}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="16,10,10,0"
+                                                                   VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding Status}" Classes="caption"
+                                                                   Foreground="{StaticResource BrassBrush}"
+                                                                   VerticalAlignment="Center" Margin="0,10,0,0" />
+                                                        <TextBlock Grid.Column="3" Classes="chevron" IsVisible="{Binding HasGuide}"
+                                                                   VerticalAlignment="Center" Margin="10,10,0,0" />
+                                                        <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3"
+                                                                   Text="{Binding Hint}" IsVisible="{Binding HasHint}"
+                                                                   Classes="caption small" Margin="16,3,0,10" />
+                                                        <Border Grid.Row="1" Grid.Column="1" Height="10" />
+                                                    </Grid>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
                     <!-- The home instance. Small catalogues, self-describing ids and no
                          name lookup anywhere: the cheapest checklist in the app. -->
                     <StackPanel IsVisible="{Binding HasHome}" Spacing="10" Margin="0,8,0,0">

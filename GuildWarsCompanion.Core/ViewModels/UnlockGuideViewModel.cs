@@ -41,7 +41,7 @@ public sealed partial class UnlockGuideViewModel(
         Paths.Clear();
         foreach (var path in guide.Paths) Paths.Add(path);
 
-        evidence.Saw("unlock-skyscale");
+        evidence.Saw($"unlock-{definition.Key}");
     });
 
     [RelayCommand]

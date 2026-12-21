@@ -152,6 +152,21 @@ public sealed partial class AchievementsViewModel(
     public Task SkyscaleAsync() => navigator.GoToAsync("unlock-guide?key=skyscale");
 
     [RelayCommand]
+    public Task GriffonAsync() => navigator.GoToAsync("unlock-guide?key=griffon");
+
+    [RelayCommand]
+    public Task VisionAsync() => navigator.GoToAsync("unlock-guide?key=vision");
+
+    [RelayCommand]
+    public Task AuroraAsync() => navigator.GoToAsync("unlock-guide?key=aurora");
+
+    [RelayCommand]
+    public Task SiegeTurtleAsync() => navigator.GoToAsync("unlock-guide?key=turtle");
+
+    [RelayCommand]
+    public Task MonumentsAsync() => navigator.GoToAsync("monuments");
+
+    [RelayCommand]
     public Task OpenFoundAsync(FoundAchievement? found) =>
         found is null ? Task.CompletedTask : navigator.GoToAsync($"achievement?id={found.Id}");
 }

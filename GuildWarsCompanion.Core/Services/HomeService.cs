@@ -28,7 +28,7 @@ public sealed record HomeView(
 /// carry their own hint. The catalogues change only with a game build, so they answer offline
 /// once seen.
 /// </summary>
-public sealed class HomeService(Gw2Client client, ApiKeySession session, OfflineReader offline)
+public sealed class HomeService(Gw2Client client, ApiKeySession session, OfflineReader offline, ItemLookup items)
 {
     public async Task<HomeView> GetAsync(CancellationToken ct = default)
     {
@@ -52,8 +52,14 @@ public sealed class HomeService(Gw2Client client, ApiKeySession session, Offline
                 client.GetAccountHomeCatsAsync, ct)
             : null;
 
+        var itemNames = await NodeItemNamesAsync(ct);
+
         var nodes = HomeInstance.Checklist(
-                nodeIds.Select(id => (id, HomeInstance.NodeName(id), string.Empty)), haveNodes)
+                nodeIds
+                    .Select(id => (id, HomeInstance.NodeName(id, itemNames), string.Empty))
+                    // The catalogue is alphabetical in English; named in German, it is sorted again.
+                    .OrderBy(node => node.Item2, StringComparer.CurrentCulture),
+                haveNodes)
             .Select(thing => new HomeRow(thing))
             .ToList();
 
@@ -73,6 +79,20 @@ public sealed class HomeService(Gw2Client client, ApiKeySession session, Offline
             catRows,
             Note(canRead, haveNodes is not null),
             nodeIds.Count > 0);
+    }
+
+    /// <summary>The unlock items' names; none when they cannot be read, and the slugs stand in.</summary>
+    private async Task<IReadOnlyDictionary<int, string>> NodeItemNamesAsync(CancellationToken ct)
+    {
+        try
+        {
+            var known = await items.ResolveAsync(HomeInstance.NodeItems.Values.Distinct().ToList(), ct);
+            return known.ToDictionary(pair => pair.Key, pair => pair.Value.Name);
+        }
+        catch (Gw2ApiException)
+        {
+            return new Dictionary<int, string>();
+        }
     }
 
     /// <summary>

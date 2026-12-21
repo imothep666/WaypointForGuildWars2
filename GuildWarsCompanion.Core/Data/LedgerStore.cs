@@ -55,6 +55,12 @@ public sealed class LedgerStore(string databasePath)
 {
     public static readonly TimeSpan Kept = TimeSpan.FromDays(14);
 
+    /// <summary>How long a day's wallet is kept: a year, and a little over so the year is whole.</summary>
+    public const int DaysKept = 400;
+
+    /// <summary>The zone a point's day is taken in; the phone's, but settable for tests.</summary>
+    public TimeZoneInfo Zone { get; init; } = TimeZoneInfo.Local;
+
     private readonly string _connectionString =
         new SqliteConnectionStringBuilder { DataSource = databasePath }.ToString();
 
@@ -82,6 +88,10 @@ public sealed class LedgerStore(string databasePath)
                             point_id INTEGER NOT NULL, currency_id INTEGER NOT NULL, value INTEGER NOT NULL);
                         CREATE TABLE IF NOT EXISTS point_details (point_id INTEGER PRIMARY KEY, json TEXT NOT NULL);
                         CREATE INDEX IF NOT EXISTS ix_points_at ON points (at);
+                        CREATE TABLE IF NOT EXISTS wallet_days (day INTEGER PRIMARY KEY, at INTEGER NOT NULL);
+                        CREATE TABLE IF NOT EXISTS wallet_day_values (
+                            day INTEGER NOT NULL, currency_id INTEGER NOT NULL, value INTEGER NOT NULL,
+                            PRIMARY KEY (day, currency_id));
                         """;
                     await command.ExecuteNonQueryAsync(ct);
                     _initialized = true;
@@ -152,6 +162,9 @@ public sealed class LedgerStore(string databasePath)
             await command.ExecuteNonQueryAsync(ct);
         }
 
+        if (point.Wallet.Count > 0)
+            await SaveDayAsync(connection, point, ct);
+
         // What is older than a fortnight goes with each new point, so the file never grows past it.
         await using (var prune = connection.CreateCommand())
         {
@@ -167,6 +180,99 @@ public sealed class LedgerStore(string databasePath)
         }
 
         await transaction.CommitAsync(ct);
+    }
+
+    /// <summary>The local day a moment falls on, as stored.</summary>
+    private int DayOf(DateTimeOffset at) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, Zone).DateTime).DayNumber;
+
+    /// <summary>
+    /// The wallet as the day's latest reading left it, replacing an earlier one that day. Kept
+    /// for a year where the points themselves go after a fortnight, so a currency's history can
+    /// reach back a year at one reading a day.
+    /// </summary>
+    private async Task SaveDayAsync(SqliteConnection connection, LedgerPoint point, CancellationToken ct)
+    {
+        var day = DayOf(point.At);
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText =
+                """
+                DELETE FROM wallet_day_values WHERE day = $day;
+                INSERT INTO wallet_days (day, at) VALUES ($day, $at)
+                ON CONFLICT(day) DO UPDATE SET at = $at;
+                DELETE FROM wallet_day_values WHERE day < $cut;
+                DELETE FROM wallet_days WHERE day < $cut;
+                """;
+            command.Parameters.AddWithValue("$day", day);
+            command.Parameters.AddWithValue("$at", point.At.ToUnixTimeSeconds());
+            command.Parameters.AddWithValue("$cut", day - DaysKept);
+            await command.ExecuteNonQueryAsync(ct);
+        }
+
+        foreach (var (currency, value) in point.Wallet)
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText =
+                "INSERT INTO wallet_day_values (day, currency_id, value) VALUES ($day, $currency, $value)";
+            command.Parameters.AddWithValue("$day", day);
+            command.Parameters.AddWithValue("$currency", currency);
+            command.Parameters.AddWithValue("$value", value);
+            await command.ExecuteNonQueryAsync(ct);
+        }
+    }
+
+    /// <summary>
+    /// One point a day, oldest first: the wallet at each day's last reading, with no characters.
+    ///
+    /// The table is new with this release, so a phone that has kept points without it fills it
+    /// from them on the first read; the points' own fortnight is all there is to fill it from.
+    /// </summary>
+    public async Task<List<LedgerPoint>> DaysAsync(CancellationToken ct = default)
+    {
+        var points = await LoadAsync(ct);
+
+        await using var connection = await OpenAsync(ct);
+
+        await using (var count = connection.CreateCommand())
+        {
+            count.CommandText = "SELECT COUNT(*) FROM wallet_days";
+            if ((long)(await count.ExecuteScalarAsync(ct))! == 0 && points.Any(point => point.Wallet.Count > 0))
+            {
+                await using var transaction = await connection.BeginTransactionAsync(ct);
+                foreach (var point in points.Where(point => point.Wallet.Count > 0))
+                    await SaveDayAsync(connection, point, ct);
+                await transaction.CommitAsync(ct);
+            }
+        }
+
+        var times = new SortedDictionary<long, DateTimeOffset>();
+        var wallets = new Dictionary<long, Dictionary<int, long>>();
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT day, at FROM wallet_days";
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+            {
+                times[reader.GetInt64(0)] = DateTimeOffset.FromUnixTimeSeconds(reader.GetInt64(1));
+                wallets[reader.GetInt64(0)] = [];
+            }
+        }
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT day, currency_id, value FROM wallet_day_values";
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+                if (wallets.TryGetValue(reader.GetInt64(0), out var into))
+                    into[reader.GetInt32(1)] = reader.GetInt64(2);
+        }
+
+        return times
+            .Select(pair => new LedgerPoint(pair.Value, new Dictionary<string, (long, int)>(), wallets[pair.Key]))
+            .ToList();
     }
 
     /// <summary>Every point kept, oldest first.</summary>
@@ -272,7 +378,8 @@ public sealed class LedgerStore(string databasePath)
         await using var connection = await OpenAsync(ct);
         await using var command = connection.CreateCommand();
         command.CommandText =
-            "DELETE FROM point_details; DELETE FROM point_characters; DELETE FROM point_wallet; DELETE FROM points;";
+            "DELETE FROM point_details; DELETE FROM point_characters; DELETE FROM point_wallet; DELETE FROM points; " +
+            "DELETE FROM wallet_day_values; DELETE FROM wallet_days;";
         await command.ExecuteNonQueryAsync(ct);
     }
 }

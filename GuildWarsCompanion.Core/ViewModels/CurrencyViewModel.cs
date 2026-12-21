@@ -7,18 +7,24 @@ using GuildWarsCompanion.Services;
 namespace GuildWarsCompanion.ViewModels;
 
 /// <summary>
-/// One currency over the last week or fortnight: the balance now, its net change, a line of the
-/// balance, a bar for each day, and the sessions that moved it. Read from the session ledger,
-/// since the API keeps no history of the wallet.
+/// One currency over the last week, fortnight, month or year: the balance now, its net change, a
+/// line of the balance, a bar for each day (each month, over a year), and the sessions that moved
+/// it. Read from the session ledger and its day table, since the API keeps no history of the wallet.
 /// </summary>
 public sealed partial class CurrencyViewModel(
     AccountDataService data, LedgerService ledger, ApiKeySession session, INavigator navigator, TestEvidence evidence)
     : BaseViewModel, IQueryTarget
 {
-    /// <summary>As far back as the ledger reaches.</summary>
+    /// <summary>As far back as the ledger's own points reach.</summary>
     public const int Fortnight = 14;
 
     public const int Week = 7;
+
+    /// <summary>From the day table, a reading a day.</summary>
+    public const int Month = 30;
+
+    /// <summary>From the day table, drawn as twelve months.</summary>
+    public const int Year = 365;
 
     private int _currencyId;
 
@@ -42,12 +48,16 @@ public sealed partial class CurrencyViewModel(
     [ObservableProperty] private string? _caveat;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsWeek), nameof(IsFortnight))]
+    [NotifyPropertyChangedFor(nameof(IsWeek), nameof(IsFortnight), nameof(IsMonth), nameof(IsYear))]
     private int _range = Week;
 
     public bool IsWeek => Range == Week;
 
     public bool IsFortnight => Range == Fortnight;
+
+    public bool IsMonth => Range == Month;
+
+    public bool IsYear => Range == Year;
 
     public bool HasChart => Chart is { IsEmpty: false };
 
@@ -115,30 +125,45 @@ public sealed partial class CurrencyViewModel(
             Description = row.Description;
         }
 
-        var points = await ledger.PointsAsync(ct);
+        var fine = await ledger.PointsAsync(ct);
+        var points = Range > Fortnight ? CurrencyHistory.Merge(await ledger.DaysAsync(ct), fine) : fine;
         var zone = TimeZoneInfo.Local;
         var now = DateTimeOffset.Now;
         var today = TimeZoneInfo.ConvertTime(now, zone).Date;
-        var from = new DateTimeOffset(today.AddDays(1 - Range), zone.GetUtcOffset(today.AddDays(1 - Range)));
+
+        // A year is drawn by month, so its line starts with the first of the twelve.
+        var first = Range == Year
+            ? new DateTime(today.Year, today.Month, 1).AddMonths(-11)
+            : today.AddDays(1 - Range);
+        var last = Range == Year ? new DateTime(today.Year, today.Month, 1).AddMonths(1) : today.AddDays(1);
+        var from = CurrencyHistory.StartOf(first, zone);
 
         var steps = CurrencyHistory.Steps(points, _currencyId, from);
-        var days = CurrencyHistory.Days(points, _currencyId, today, Range, zone);
+        var days = Range == Year
+            ? CurrencyHistory.Months(points, _currencyId, today, 12, zone)
+            : CurrencyHistory.Days(points, _currencyId, today, Range, zone);
 
         if (steps.Count == 0) return;
 
-        var end = today.AddDays(1);
-        Chart = new CurrencyChart(from, new DateTimeOffset(end, zone.GetUtcOffset(end)), now, steps, days);
+        Chart = new CurrencyChart(from, CurrencyHistory.StartOf(last, zone), now, steps, days);
 
         var change = CurrencyHistory.Change(steps);
         IsGain = change >= 0;
-        Change = change == 0
-            ? L.F("No change in {0} days", Range)
-            : L.F("{0} in {1} days", CurrencyHistory.Signed(_currencyId, change), Range);
+        var signed = CurrencyHistory.Signed(_currencyId, change);
+        Change = (change == 0, Range == Year) switch
+        {
+            (true, true) => L.T("No change in a year"),
+            (true, false) => L.F("No change in {0} days", Range),
+            (false, true) => L.F("{0} in a year", signed),
+            _ => L.F("{0} in {1} days", signed, Range)
+        };
 
-        Caveat = points.Count > 0 && points[0].At > from
-            ? L.F("Recorded since {0:dddd d MMMM HH:mm}. Each step is the net change between two readings, about half an hour apart.",
-                points[0].At.ToLocalTime())
+        var how = Range > Fortnight
+            ? L.T("Over the last two weeks each step is the net change between two readings, about half an hour apart; before that, one reading a day.")
             : L.T("Each step is the net change between two readings, about half an hour apart.");
+        Caveat = points.Count > 0 && points[0].At > from
+            ? L.F("Recorded since {0:dddd d MMMM HH:mm}.", points[0].At.ToLocalTime()) + " " + how
+            : how;
 
         foreach (var played in CurrencyHistory.Sessions(await ledger.AllAsync(ct), _currencyId, from, zone))
             Sessions.Add(played);

@@ -454,6 +454,11 @@ public sealed class Gw2Client(HttpClient http)
         return categories;
     }
 
+    /// <summary>Some of the panel's headings, by id, with the achievements under each.</summary>
+    public Task<List<AchievementCategory>> GetAchievementCategoriesAsync(
+        IEnumerable<int> ids, CancellationToken ct = default) =>
+        GetBulkAsync("achievements/categories", ids, Gw2JsonContext.Default.ListAchievementCategory, ct);
+
     /// <summary>The panel's top level, General to Historical. One request.</summary>
     public Task<List<AchievementGroup>> GetAchievementGroupsAsync(CancellationToken ct = default) =>
         GetAsync("achievements/groups?ids=all", Gw2JsonContext.Default.ListAchievementGroup, ct);

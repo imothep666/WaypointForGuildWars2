@@ -54,6 +54,27 @@ public class HomeInstanceTests
     }
 
     [Fact]
+    public void A_node_is_named_by_the_item_that_unlocks_it()
+    {
+        var names = new Dictionary<int, string> { [HomeInstance.NodeItems["iron_ore_node"]] = "Eisenerz-Abbauknoten" };
+
+        Assert.Equal("Eisenerz-Abbauknoten", HomeInstance.NodeName("iron_ore_node", names));
+    }
+
+    [Fact]
+    public void Without_its_item_name_a_node_keeps_its_slugs_words()
+    {
+        Assert.Equal("Iron Ore", HomeInstance.NodeName("iron_ore_node", new Dictionary<int, string>()));
+        Assert.Equal("Something New", HomeInstance.NodeName("something_new", new Dictionary<int, string>()));
+    }
+
+    [Fact]
+    public void Garden_plots_share_a_deed_so_they_go_by_number()
+    {
+        Assert.Equal("Garden plot 2", HomeInstance.NodeName("garden_plot_02", new Dictionary<int, string>()));
+    }
+
+    [Fact]
     public void A_cat_with_no_hint_says_so_rather_than_showing_a_blank()
     {
         Assert.Equal("Unknown", HomeInstance.CatLure(null));

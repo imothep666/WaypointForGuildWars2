@@ -3911,8 +3911,23 @@
   <data name="{0} in {1} days" xml:space="preserve">
     <value>{0} in {1} Tagen</value>
   </data>
-  <data name="Recorded since {0:dddd d MMMM HH:mm}. Each step is the net change between two readings, about half an hour apart." xml:space="preserve">
-    <value>Aufgezeichnet seit {0:dddd, d. MMMM HH:mm}. Jede Stufe ist die Nettoänderung zwischen zwei Messungen, die etwa eine halbe Stunde auseinanderliegen.</value>
+  <data name="Recorded since {0:dddd d MMMM HH:mm}." xml:space="preserve">
+    <value>Aufgezeichnet seit {0:dddd, d. MMMM HH:mm}.</value>
+  </data>
+  <data name="Over the last two weeks each step is the net change between two readings, about half an hour apart; before that, one reading a day." xml:space="preserve">
+    <value>In den letzten zwei Wochen ist jede Stufe die Nettoänderung zwischen zwei Messungen, die etwa eine halbe Stunde auseinanderliegen; davor gibt es eine Messung am Tag.</value>
+  </data>
+  <data name="No change in a year" xml:space="preserve">
+    <value>Keine Änderung in einem Jahr</value>
+  </data>
+  <data name="{0} in a year" xml:space="preserve">
+    <value>{0} in einem Jahr</value>
+  </data>
+  <data name="30 DAYS" xml:space="preserve">
+    <value>30 TAGE</value>
+  </data>
+  <data name="1 YEAR" xml:space="preserve">
+    <value>1 JAHR</value>
   </data>
   <data name="Each step is the net change between two readings, about half an hour apart." xml:space="preserve">
     <value>Jede Stufe ist die Nettoänderung zwischen zwei Messungen, die etwa eine halbe Stunde auseinanderliegen.</value>
@@ -3926,7 +3941,268 @@
   <data name="BY SESSION" xml:space="preserve">
     <value>NACH SITZUNG</value>
   </data>
+  <data name="Griffon" xml:space="preserve">
+    <value>Greif</value>
+  </data>
+  <data name="GRIFFON" xml:space="preserve">
+    <value>GREIF</value>
+  </data>
+  <data name="Path of Fire" xml:space="preserve">
+    <value>Path of Fire</value>
+  </data>
+  <data name="Needs Path of Fire and its story finished." xml:space="preserve">
+    <value>Braucht Path of Fire und dessen abgeschlossene Story.</value>
+  </data>
+  <data name="Ten of the relics are bought from heart merchants for 25 gold each, 250 gold in all. Start before you have it: the eggs and events cost nothing." xml:space="preserve">
+    <value>Zehn der Relikte kaufst du für je 25 Gold bei Herz-Händlern, 250 Gold insgesamt. Fang trotzdem schon an: Eier und Events kosten nichts.</value>
+  </data>
+  <data name="story, the epilogue of Path of Fire" xml:space="preserve">
+    <value>Story, der Epilog von Path of Fire</value>
+  </data>
+  <data name="Go to the Sunspear Sanctuary above the Yahnur Plateau in the Domain of Vabbi and talk to the remains of the last spearmarshal: &quot;I'll see what I can do.&quot; That opens the Open Skies collections." xml:space="preserve">
+    <value>Geh zur Zuflucht der Sonnenspeere über dem Yahnur-Plateau in der Domäne Vaabi und sprich mit den Überresten des letzten Speermarschalls: „Ich werde sehen, was ich tun kann.“ Das öffnet die Sammlungen „Offener Himmel“.</value>
+  </data>
+  <data name="books from Kormir's sanctum; the last is the reward of the collection above" xml:space="preserve">
+    <value>Bücher aus Kormirs Refugium; das letzte ist die Belohnung der Sammlung darüber</value>
+  </data>
+  <data name="the writings on the pedestal in the sanctuary: then the griffon is yours" xml:space="preserve">
+    <value>die Schriften auf das Podest in der Zuflucht: dann gehört der Greif dir</value>
+  </data>
+  <data name="Not unlocked yet." xml:space="preserve">
+    <value>Noch nicht freigeschaltet.</value>
+  </data>
+  <data name="Vision" xml:space="preserve">
+    <value>Vision</value>
+  </data>
+  <data name="VISION" xml:space="preserve">
+    <value>VISION</value>
+  </data>
+  <data name="Needs Path of Fire, every episode of Living World Season 4 and the skyscale." xml:space="preserve">
+    <value>Braucht Path of Fire, alle Episoden der Staffel 4 der Lebendigen Welt und die Himmelsschuppe.</value>
+  </data>
+  <data name="Afterwards, in the Mystic Forge: the Glimpse from Vision II, a Mystic Tribute, a Gift of Prescience (the Shattered Gift of Prescience from Vision I, a Gift of Energy, a Gift of the Mists and 100 Icy Runestones) and a Gift of Arid Mastery make Vision." xml:space="preserve">
+    <value>Danach in der Mystischen Schmiede: Der Flüchtige Blick aus Vision II, ein Mystischer Tribut, eine Gabe der Weitsicht (aus der Zerschmetterten Gabe der Weitsicht von Vision I, einer Gabe der Energie, einer Gabe der Nebel und 100 Eisigen Runensteinen) und eine Gabe der Dürre-Beherrschung ergeben Vision.</value>
+  </data>
+  <data name="the skyscale; its own guide is under Achievements" xml:space="preserve">
+    <value>die Himmelsschuppe; ihre eigene Anleitung findest du unter Erfolge</value>
+  </data>
+  <data name="Buy a Trance Stone from a Volatile Magic merchant in a Season 4 map: it opens the six Visions collections." xml:space="preserve">
+    <value>Kauf einen Trance-Stein bei einem Händler für Flüchtige Magie auf einer Karte der Staffel 4: Er öffnet die sechs Visionen-Sammlungen.</value>
+  </data>
+  <data name="or the Domain of Istan reward track" xml:space="preserve">
+    <value>oder der „Belohnungspfad: Domäne Istan“</value>
+  </data>
+  <data name="or the Sandswept Isles reward track" xml:space="preserve">
+    <value>oder der „Belohnungspfad: Sandgepeitschte Inseln“</value>
+  </data>
+  <data name="or the Domain of Kourna reward track" xml:space="preserve">
+    <value>oder der „Belohnungspfad: Domäne Kourna“</value>
+  </data>
+  <data name="no reward track gives its part" xml:space="preserve">
+    <value>kein Belohnungspfad gibt seinen Teil</value>
+  </data>
+  <data name="or the Thunderhead Peaks reward track" xml:space="preserve">
+    <value>oder der „Belohnungspfad: Donnerkopf-Gipfel“</value>
+  </data>
+  <data name="or the Dragonfall reward track" xml:space="preserve">
+    <value>oder der „Belohnungspfad: Drachensturz“</value>
+  </data>
+  <data name="kneel at 20 Season 4 mastery insights" xml:space="preserve">
+    <value>an 20 Einsichten der Staffel 4 knien</value>
+  </data>
+  <data name="Aurora" xml:space="preserve">
+    <value>Aurora</value>
+  </data>
+  <data name="AURORA" xml:space="preserve">
+    <value>AURORA</value>
+  </data>
+  <data name="Living World Season 3" xml:space="preserve">
+    <value>Staffel 3 der Lebendigen Welt</value>
+  </data>
+  <data name="Needs Heart of Thorns and every episode of Living World Season 3." xml:space="preserve">
+    <value>Braucht Heart of Thorns und alle Episoden der Staffel 3 der Lebendigen Welt.</value>
+  </data>
+  <data name="Start Draconis Mons Master early: it needs A Henge Away from Home, a druid runestone a day for 16 days. Afterwards, in the Mystic Forge: the Spark of Sentience from Aurora II, a Mystic Tribute, a Gift of Sentience (the Gift of Valor from Aurora: Awakening, a Gift of Energy, a Gift of the Mists and 100 Icy Runestones) and a Gift of Draconic Mastery make Aurora." xml:space="preserve">
+    <value>Fang früh mit „Meister von Draconis Mons“ an: Es braucht „Ein Steinkreis in der Fremde“, einen Druiden-Runenstein am Tag, 16 Tage lang. Danach in der Mystischen Schmiede: Der Funke des Empfindens aus Aurora II, ein Mystischer Tribut, eine Gabe des Empfindens (aus der Gabe der Tapferkeit von Aurora: Erwachen, einer Gabe der Energie, einer Gabe der Nebel und 100 Eisigen Runensteinen) und eine Gabe der Drachenbeherrschung ergeben Aurora.</value>
+  </data>
+  <data name="episode 1: gives the Sentient Anomaly" xml:space="preserve">
+    <value>Episode 1: gibt die Fühlende Anomalie</value>
+  </data>
+  <data name="episode 2: gives the Sentient Aberration" xml:space="preserve">
+    <value>Episode 2: gibt das Fühlende Ungetüm</value>
+  </data>
+  <data name="episode 4: gives the Sentient Oddity" xml:space="preserve">
+    <value>Episode 4: gibt die Fühlende Kuriosität</value>
+  </data>
+  <data name="episode 5: gives the Sentient Singularity" xml:space="preserve">
+    <value>Episode 5: gibt die Fühlende Singularität</value>
+  </data>
+  <data name="Combine the four in the Mystic Forge into the Gleam of Sentience and buy the Sentient Seed from it for 1,000 Unbound Magic: it opens Aurora: Awakening." xml:space="preserve">
+    <value>Verbinde die vier in der Mystischen Schmiede zum Schimmer des Empfindens und kauf dort das Fühlende Samenkorn für 1.000 Entfesselte Magie: Es öffnet Aurora: Erwachen.</value>
+  </data>
+  <data name="infuse Xunlai electrum ingots at places across Tyria" xml:space="preserve">
+    <value>Xunlai-Elektrumbarren an Orten in ganz Tyria infundieren</value>
+  </data>
+  <data name="Siege Turtle" xml:space="preserve">
+    <value>Belagerungsschildkröte</value>
+  </data>
+  <data name="SIEGE TURTLE" xml:space="preserve">
+    <value>BELAGERUNGSSCHILDKRÖTE</value>
+  </data>
+  <data name="End of Dragons" xml:space="preserve">
+    <value>End of Dragons</value>
+  </data>
+  <data name="Needs End of Dragons, with the story far enough to open Dragon's End." xml:space="preserve">
+    <value>Braucht End of Dragons, mit der Story weit genug, dass Drachen-Ende offen ist.</value>
+  </data>
+  <data name="The turtle carries two: whoever rides along is its gunner." xml:space="preserve">
+    <value>Die Schildkröte trägt zwei: Wer mitfährt, ist ihr Schütze.</value>
+  </data>
+  <data name="Get a turtle egg: from the Dragon's End meta event, The Battle for the Jade Sea, or for 200 Writs of Dragon's End from the peddler there. Bring it to Rota in Arborstone." xml:space="preserve">
+    <value>Hol dir ein Schildkröten-Ei: aus dem Meta-Event in Drachen-Ende, „Die Schlacht ums Jademeer“, oder für 200 Schriften über Drachen-Ende bei der Hökerin dort. Bring es zu Rota in Arborstein.</value>
+  </data>
+  <data name="talk to Rota, then bring the food to Fidget" xml:space="preserve">
+    <value>sprich mit Rota, dann bring das Futter zu Fidget</value>
+  </data>
+  <data name="talk to Rota again, then bring the fillets to Fidget" xml:space="preserve">
+    <value>sprich wieder mit Rota, dann bring die Filets zu Fidget</value>
+  </data>
+  <data name="talk to Rota again; once it is done, Rota hands you the turtle" xml:space="preserve">
+    <value>sprich wieder mit Rota; danach übergibt dir Rota die Schildkröte</value>
+  </data>
+  <data name="the way there" xml:space="preserve">
+    <value>der Weg dahin</value>
+  </data>
+  <data name="Raptor" xml:space="preserve">
+    <value>Raptor</value>
+  </data>
+  <data name="Springer" xml:space="preserve">
+    <value>Springer</value>
+  </data>
+  <data name="Skimmer" xml:space="preserve">
+    <value>Schweberochen</value>
+  </data>
+  <data name="Jackal" xml:space="preserve">
+    <value>Schakal</value>
+  </data>
+  <data name="Roller Beetle" xml:space="preserve">
+    <value>Rollkäfer</value>
+  </data>
+  <data name="Warclaw" xml:space="preserve">
+    <value>Kriegsklaue</value>
+  </data>
+  <data name="Mounts" xml:space="preserve">
+    <value>Reittiere</value>
+  </data>
+  <data name="Legendaries with a guide" xml:space="preserve">
+    <value>Legendäre mit Anleitung</value>
+  </data>
+  <data name="{0} of {1} unlocked" xml:space="preserve">
+    <value>{0} von {1} freigeschaltet</value>
+  </data>
+  <data name="Buy any expansion and reach level 10." xml:space="preserve">
+    <value>Kauf eine beliebige Erweiterung und erreiche Stufe 10.</value>
+  </data>
+  <data name="Path of Fire: the heart at Highjump Ranch in the Desert Highlands, then 50 Trade Contracts and 1 gold." xml:space="preserve">
+    <value>Path of Fire: das Herz am Hochsprunghof im Wüsten-Hochland, dann 50 Handelsverträge und 1 Gold.</value>
+  </data>
+  <data name="Path of Fire: the heart at Skimmer Ranch in the Elon Riverlands, then 50 Trade Contracts and 4 gold." xml:space="preserve">
+    <value>Path of Fire: das Herz am Schweberochen-Hof in den Elon-Flusslanden, dann 50 Handelsverträge und 4 Gold.</value>
+  </data>
+  <data name="Path of Fire: the heart at the Djinn Enclave in the Desolation, then 200 Trade Contracts and 20 gold." xml:space="preserve">
+    <value>Path of Fire: das Herz an der Dschinn-Enklave im Ödland, dann 200 Handelsverträge und 20 Gold.</value>
+  </data>
+  <data name="Season 4, Long Live the Lich: talk to Gorrik in the Allied Encampment, Domain of Kourna, then finish Beetle Juice." xml:space="preserve">
+    <value>Staffel 4, „Lang lebe der Lich“: Sprich mit Gorrik im Lager der Verbündeten, Domäne Kourna, dann schließ „Käfersaft“ ab.</value>
+  </data>
+  <data name="With Path of Fire, enter any World versus World map." xml:space="preserve">
+    <value>Mit Path of Fire eine beliebige Karte von Welt gegen Welt betreten.</value>
+  </data>
+  <data name="This key cannot read mounts: it needs the 'unlocks' permission." xml:space="preserve">
+    <value>Dieser Schlüssel kann keine Reittiere lesen: Er braucht die Berechtigung „unlocks“.</value>
+  </data>
+  <data name="This key cannot read the legendary armory: it needs 'inventories' and 'unlocks'." xml:space="preserve">
+    <value>Dieser Schlüssel kann die legendäre Waffenkammer nicht lesen: Er braucht „inventories“ und „unlocks“.</value>
+  </data>
+  <data name="Gliding" xml:space="preserve">
+    <value>Gleiten</value>
+  </data>
+  <data name="Skiff" xml:space="preserve">
+    <value>Skiff</value>
+  </data>
+  <data name="Jade Bot" xml:space="preserve">
+    <value>Jade-Bot</value>
+  </data>
+  <data name="Expansion features" xml:space="preserve">
+    <value>Funktionen der Erweiterungen</value>
+  </data>
+  <data name="Heart of Thorns: finish the story chapter Torn from the Sky, then train Glider Basics." xml:space="preserve">
+    <value>Heart of Thorns: Schließ das Story-Kapitel „Dem Himmel entrissen“ ab, dann trainier „Grundlagen des Gleitschirms“.</value>
+  </data>
+  <data name="End of Dragons: the temple heart in north-western Seitung Province, then the Fishing Skiff from its vendor for 700 karma and 2 Writs of Seitung Province." xml:space="preserve">
+    <value>End of Dragons: das Herz am Tempel im Nordwesten der Provinz Seitung, dann den Angel-Skiff beim Händler dort für 700 Karma und 2 Erlasse der Provinz Seitung.</value>
+  </data>
+  <data name="End of Dragons: finish the fifth story chapter, The Scenic Route." xml:space="preserve">
+    <value>End of Dragons: Schließ das fünfte Story-Kapitel ab, „Kleine Umwege“.</value>
+  </data>
+  <data name="This key cannot read all of these: it needs 'progression' and 'unlocks'." xml:space="preserve">
+    <value>Dieser Schlüssel kann nicht alles davon lesen: Er braucht „progression“ und „unlocks“.</value>
+  </data>
+  <data name="From your guides" xml:space="preserve">
+    <value>Aus deinen Anleitungen</value>
+  </data>
+  <data name="Steps the game allows only so often a day" xml:space="preserve">
+    <value>Schritte, die das Spiel nur begrenzt oft am Tag erlaubt</value>
+  </data>
+  <data name="Feed the skyscale hatchling" xml:space="preserve">
+    <value>Himmelsschuppen-Junges füttern</value>
+  </data>
+  <data name="Skyscale Care: {0} of {1}" xml:space="preserve">
+    <value>Himmelsschuppen-Pflege: {0} von {1}</value>
+  </data>
+  <data name="{0} · counted from your first look today" xml:space="preserve">
+    <value>{0} · gezählt ab deinem ersten Blick heute</value>
+  </data>
+  <data name="Druid runestone fragments" xml:space="preserve">
+    <value>Druiden-Runenstein-Fragmente</value>
+  </data>
+  <data name="One a day from each of the four heart vendors in Draconis Mons for 1,050 karma, and from Supplymaster Hanjo for 1,000 unbound magic: five make a runestone." xml:space="preserve">
+    <value>Eins am Tag bei jedem der vier Herz-Händler in Draconis Mons für 1.050 Karma und bei Nachschubmeister Hanjo für 1.000 Entfesselte Magie: Fünf ergeben einen Runenstein.</value>
+  </data>
+  <data name="5 a day" xml:space="preserve">
+    <value>5 am Tag</value>
+  </data>
+  <data name="Garden plot {0}" xml:space="preserve">
+    <value>Gartenbeet {0}</value>
+  </data>
   <data name="CONVERTERS" xml:space="preserve">
     <value>KONVERTER</value>
+  </data>
+  <data name="All {0}" xml:space="preserve">
+    <value>Alle {0}</value>
+  </data>
+  <data name="{0} of {1} · next at {2}" xml:space="preserve">
+    <value>{0} von {1} · nächste Stufe bei {2}</value>
+  </data>
+  <data name="All {0} done" xml:space="preserve">
+    <value>Alle {0} erledigt</value>
+  </data>
+  <data name="{0} of {1} done" xml:space="preserve">
+    <value>{0} von {1} erledigt</value>
+  </data>
+  <data name="{0} points · next title, {1}, at {2}" xml:space="preserve">
+    <value>{0} Punkte · nächster Titel, {1}, bei {2}</value>
+  </data>
+  <data name="{0} points · every title earned" xml:space="preserve">
+    <value>{0} Punkte · alle Titel erreicht</value>
+  </data>
+  <data name="HALL OF MONUMENTS" xml:space="preserve">
+    <value>HALLE DER MONUMENTE</value>
+  </data>
+  <data name="The Hall of Monuments could not be read." xml:space="preserve">
+    <value>Die Halle der Monumente konnte nicht gelesen werden.</value>
+  </data>
+  <data name="GUILD WARS 1" xml:space="preserve">
+    <value>GUILD WARS 1</value>
   </data>
 </root>
