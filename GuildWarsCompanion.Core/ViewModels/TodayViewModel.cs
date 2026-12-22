@@ -11,7 +11,7 @@ namespace GuildWarsCompanion.ViewModels;
 public sealed partial class TodayViewModel(
     TodayService today, HereService here, GoalService goals, LedgerService ledger, ApiKeySession session,
     INavigator navigator, BridgeClient bridge, TestEvidence evidence, WidgetService widgets,
-    LocalMapNames names)
+    LocalMapNames names, NextUpService nextUp)
     : BaseViewModel
 {
     /// <summary>The last session, or this one; null until the ledger has seen any play.</summary>
@@ -205,8 +205,14 @@ public sealed partial class TodayViewModel(
 
         // What was read last time, at once, under the loading stroke; today's replaces it below.
         if (await today.GetStoredAsync(ct) is { } kept)
+        {
+            await ReadNextAsync(stored: true, ct);
+
             foreach (var section in kept)
                 Sections.Add(section);
+
+            UpdateNext();
+        }
 
         // The recap as the ledger has it, with them: today's trackers, a new point and the prices
         // take seconds, and the card used to turn up only after them all, below a list already
@@ -216,13 +222,61 @@ public sealed partial class TodayViewModel(
 
         var fresh = await today.GetAsync(ct);
 
+        // Before the list is cleared, so it comes back whole, with this at its head.
+        await ReadNextAsync(stored: false, ct);
+
         Sections.Clear();
         foreach (var section in fresh)
             Sections.Add(section);
 
+        UpdateNext();
+        if (Sections.FirstOrDefault()?.Key == NextKey) evidence.Saw("next-up");
+
         if (await GoalsAsync(ct) is { } pinned) Sections.Add(pinned);
 
         return true;
+    }
+
+    /// <summary>The "Next up" section's key, as <see cref="GoalsKey"/>.</summary>
+    private const string NextKey = "Next";
+
+    /// <summary>What "Next up" was last worked out from; null until it has been read.</summary>
+    private NextFacts? _next;
+
+    private async Task ReadNextAsync(bool stored, CancellationToken ct)
+    {
+        using var _ = stored ? OfflineReader.StoredOnly() : null;
+
+        try
+        {
+            _next = await nextUp.ReadAsync(ct);
+        }
+        catch (Gw2ApiException)
+        {
+            // Everything in it is also further down or on its own page: today's list does without.
+            _next = null;
+        }
+    }
+
+    /// <summary>
+    /// "Next up" as it stands this minute, at the head of the list. From what was last read, so it
+    /// costs no request; the view asks every minute, since events draw nearer and pass.
+    /// </summary>
+    public void UpdateNext()
+    {
+        var old = Sections.FirstOrDefault(section => section.Key == NextKey);
+        var rows = _next is { } facts ? nextUp.Rows(facts) : [];
+
+        // Left alone when it reads the same, so the list does not redraw under a finger.
+        if (old is null ? rows.Count == 0 : old.SequenceEqual(rows)) return;
+
+        var fresh = rows.Count == 0
+            ? null
+            : new TodaySection(L.T("Next up"), L.T("What waits least comes first"), rows, NextKey);
+
+        if (old is null) Sections.Insert(0, fresh!);
+        else if (fresh is null) Sections.Remove(old);
+        else Sections[0] = fresh;
     }
 
     /// <summary>The goals section's key: its name is in the phone's language, so it is found by this.</summary>

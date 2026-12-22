@@ -111,6 +111,12 @@ are in the test plan.
   the real bridge: short and long hints, a camp's four events, SKIP pressed, waiting, unanswered and
   answered. Not seen in the game, nor with the phone at the other end, and it needs the module from
   the next bridge release.
+- **Next up, at the top of Today.** Rewards to claim, world bosses and chosen metas that start
+  within half an hour, the two dailies nearest to done, a weekly nearly done, and the begun guide
+  step furthest along, in that order. The minutes count down while the page is open. It has no
+  "I have 45 minutes" setting: the API publishes no durations, and an estimate would look like one
+  of its numbers. Metas are only those with a reminder set, since three or four of the rest are
+  always about to start.
 - **The card can be dragged.** It never could: Blish HUD keeps a press on a control from Windows, so
   the button never read as down and the drag ended where it began. Found by the player dragging it.
 - **An entry reached before can be chosen again.** With everything on a map reached, one picked by

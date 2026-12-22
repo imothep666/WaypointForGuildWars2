@@ -15,13 +15,24 @@ public sealed record TestCheck(string Id, string Area, string Do, string Expect,
 /// </summary>
 public static class TestPlan
 {
-    public const string Built = "built 5 October – 21 December";
+    public const string Built = "built 5 October – 22 December";
 
     public static readonly IReadOnlyList<TestCheck> Checks =
     [
         new("today-here", "Today",
             "Stand in a map with a meta or a world boss and pull Today down.",
             "A \"Here:\" line names the map chest, a boss due within two hours and the map's meta. Compare it with the game."),
+
+        new("next-up", "Today",
+            "Open Today with a vault daily open or a world boss due within half an hour.",
+            "A Next up section at the top: rewards to claim, what starts soon, the dailies nearest to done, a weekly nearly done, and a guide step you have begun.",
+            Auto: true),
+        new("next-up-clock", "Today",
+            "Set a reminder for a meta on the timetable, open Today less than half an hour before it starts, and leave the page open.",
+            "The meta is in Next up and its minutes count down by themselves. It says now for five minutes after the start, then goes."),
+        new("next-up-order", "Today",
+            "On an ordinary evening, do what Next up lists, in its order.",
+            "It is what you would have picked. Note anything that did not belong, or that was missing."),
 
         new("goal-pin", "Goals and prices",
             "On an item's page, tap PIN AS GOAL, then open Today.",

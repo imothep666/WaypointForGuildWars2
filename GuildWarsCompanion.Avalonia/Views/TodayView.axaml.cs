@@ -59,7 +59,11 @@ public partial class TodayView : PageView
         _gameTimer.Start();
 
         if (ViewModel.Sections.Count == 0 || passed) await ViewModel.RefreshAsync();
-        else await ViewModel.RefreshGoalsIfChangedAsync();
+        else
+        {
+            ViewModel.UpdateNext();
+            await ViewModel.RefreshGoalsIfChangedAsync();
+        }
     }
 
     public override void OnDisappearing()
@@ -100,8 +104,16 @@ public partial class TodayView : PageView
 
         // The countdown wrapped round: the daily, the Vault and the bosses are new, and the list
         // on screen is still yesterday's. Otherwise the Here line, whose times are minutes too.
-        if (ViewModel.UpdateReset()) await ViewModel.RefreshAsync();
-        else await ViewModel.LookAtGameAsync(clockChanged: true);
+        if (ViewModel.UpdateReset())
+        {
+            await ViewModel.RefreshAsync();
+            return;
+        }
+
+        // A refresh under way puts it there itself, and clears the list in between.
+        if (!ViewModel.IsBusy) ViewModel.UpdateNext();
+
+        await ViewModel.LookAtGameAsync(clockChanged: true);
     }
 
     private async void OnGameTick(object? sender, EventArgs e) => await ViewModel.LookAtGameAsync(clockChanged: false);

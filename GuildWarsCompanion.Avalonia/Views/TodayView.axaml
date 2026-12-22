@@ -65,7 +65,10 @@
                                                                 Background="{StaticResource BankedBrush}"
                                                                 IsVisible="{Binding IsQuiet}" />
 
+                                                        <!-- A vault objective's title can be a whole sentence. -->
                                                         <TextBlock Grid.Column="1" Text="{Binding Name}"
+                                                                   TextWrapping="Wrap" MaxLines="2"
+                                                                   TextTrimming="CharacterEllipsis"
                                                                    Margin="16,13,10,0" />
                                                         <TextBlock Grid.Column="2" Text="{Binding Progress}"
                                                                    Classes="figure" Margin="0,13,0,0" />

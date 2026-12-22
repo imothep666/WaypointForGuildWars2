@@ -434,8 +434,8 @@
   <data name="Chests" xml:space="preserve">
     <value>Truhen</value>
   </data>
-  <data name="Chests and jumping puzzles are not events and no endpoint publishes them, so the only source is a community marker pack. Choose one under BROWSE PACKS, or paste the address of a .taco, and the app fetches it, keeps the chests and jumping puzzles, and throws the rest away — the pack itself is not kept and nothing is shipped inside the app. Boss arenas need none of this; they come from ArenaNet's own data." xml:space="preserve">
-    <value>Truhen und Sprungrätsel sind keine Events, und kein Endpunkt veröffentlicht sie, deshalb ist die einzige Quelle ein Marker-Paket aus der Community. Wähle eines unter PAKETE DURCHSUCHEN oder füge die Adresse einer .taco ein, dann lädt die App es, behält die Truhen und Sprungrätsel und verwirft den Rest – das Paket selbst wird nicht behalten, und nichts davon steckt in der App. Boss-Arenen brauchen nichts davon; sie kommen aus ArenaNets eigenen Daten.</value>
+  <data name="Chests and jumping puzzles are not events and no endpoint publishes them, so the only source is a community marker pack. Choose one under BROWSE PACKS, or paste the address of a .taco, and the app fetches it, keeps the chests, the jumping puzzles, the routes and the places of collection entries, and throws the rest away — the pack itself is not kept and nothing is shipped inside the app. Boss arenas need none of this; they come from ArenaNet's own data." xml:space="preserve">
+    <value>Truhen und Sprungrätsel sind keine Events, und kein Endpunkt veröffentlicht sie, deshalb ist die einzige Quelle ein Marker-Paket aus der Community. Wähle eines unter PAKETE DURCHSUCHEN oder füge die Adresse einer .taco ein, dann lädt die App es, behält die Truhen, die Sprungrätsel, die Routen und die Orte von Sammlungseinträgen und verwirft den Rest – das Paket selbst wird nicht behalten, und nichts davon steckt in der App. Boss-Arenen brauchen nichts davon; sie kommen aus ArenaNets eigenen Daten.</value>
   </data>
   <data name="chests, jumping, Tekkit…" xml:space="preserve">
     <value>Truhen, Sprungrätsel, Tekkit…</value>
@@ -4339,5 +4339,29 @@
   </data>
   <data name="{0} more events" xml:space="preserve">
     <value>noch {0} Events</value>
+  </data>
+  <data name="Next up" xml:space="preserve">
+    <value>Als Nächstes</value>
+  </data>
+  <data name="What waits least comes first" xml:space="preserve">
+    <value>Das Dringendste zuerst</value>
+  </data>
+  <data name="Claim your vault rewards" xml:space="preserve">
+    <value>Gewölbe-Belohnungen abholen</value>
+  </data>
+  <data name="Wizard's Vault, daily" xml:space="preserve">
+    <value>Gewölbe des Zauberers, täglich</value>
+  </data>
+  <data name="Wizard's Vault, weekly: nearly done" xml:space="preserve">
+    <value>Gewölbe des Zauberers, wöchentlich: fast fertig</value>
+  </data>
+  <data name="Daily meta reward" xml:space="preserve">
+    <value>Tägliche Meta-Belohnung</value>
+  </data>
+  <data name="Weekly meta reward" xml:space="preserve">
+    <value>Wöchentliche Meta-Belohnung</value>
+  </data>
+  <data name="Guide: {0}" xml:space="preserve">
+    <value>Anleitung: {0}</value>
   </data>
 </root>

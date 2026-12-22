@@ -75,6 +75,7 @@ public static class CompanionServices
         services.AddSingleton<AchievementWiki>();
         services.AddSingleton<AchievementGuideService>();
         services.AddSingleton<UnlockGuideService>();
+        services.AddSingleton<NextUpService>();
         services.AddSingleton<HallOfMonumentsService>();
         services.AddSingleton<CraftingService>();
         services.AddSingleton<StandingService>();

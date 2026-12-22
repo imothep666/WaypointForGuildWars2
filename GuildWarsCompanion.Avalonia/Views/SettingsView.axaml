@@ -164,7 +164,7 @@
 
                 <TextBlock Text="{ui:T 'MARKER PACK'}" Classes="heading" Margin="0,6,0,0" />
                 <TextBlock Classes="caption"
-                           Text="{ui:T 'Chests and jumping puzzles are not events and no endpoint publishes them, so the only source is a community marker pack. Choose one under BROWSE PACKS, or paste the address of a .taco, and the app fetches it, keeps the chests and jumping puzzles, and throws the rest away — the pack itself is not kept and nothing is shipped inside the app. Boss arenas need none of this; they come from ArenaNet\'s own data.'}" />
+                           Text="{ui:T 'Chests and jumping puzzles are not events and no endpoint publishes them, so the only source is a community marker pack. Choose one under BROWSE PACKS, or paste the address of a .taco, and the app fetches it, keeps the chests, the jumping puzzles, the routes and the places of collection entries, and throws the rest away — the pack itself is not kept and nothing is shipped inside the app. Boss arenas need none of this; they come from ArenaNet\'s own data.'}" />
 
                 <!-- The packs already here. UPDATE asks the server whether anything changed and
                      costs one request when nothing has; see MarkerStore.UpdateAsync. Clicked

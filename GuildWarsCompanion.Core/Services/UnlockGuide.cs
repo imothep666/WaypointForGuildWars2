@@ -336,6 +336,9 @@ public static class UnlockGuides
                 ])
         ]);
 
+    /// <summary>Every guide, for looking across them.</summary>
+    public static IReadOnlyList<UnlockGuide> All => [Skyscale, Griffon, SiegeTurtle, Vision, Aurora];
+
     public static UnlockGuide? ByKey(string? key) => key?.ToLowerInvariant() switch
     {
         "turtle" => SiegeTurtle,
@@ -494,6 +497,24 @@ public static class UnlockReading
     }
 
     /// <summary>
+    /// The achievements of a guide that are begun, open and not done, furthest along first. What
+    /// has not been begun is left out: the guide's own page says what comes next, and which of
+    /// several unlocks the player means to go for is not in the API.
+    /// </summary>
+    public static IReadOnlyList<AccountAchievement> Begun(
+        UnlockGuide guide, IReadOnlyDictionary<int, AccountAchievement> progress) =>
+        [.. guide.Paths
+            .SelectMany(path => path.Stages)
+            .SelectMany(stage => stage.Steps)
+            .Where(step => step.Kind == UnlockStepKind.Achievement &&
+                           !(step.OnlyFor is { } with && progress.GetValueOrDefault(with)?.Done == true))
+            .Select(step => progress.GetValueOrDefault(step.Id))
+            .OfType<AccountAchievement>()
+            .Where(step => step is { Done: false, Current: > 0, Max: > 0 } && step.Unlocked != false)
+            .DistinctBy(step => step.Id)
+            .OrderByDescending(step => (double)step.Current / step.Max)];
+
+    /// <summary>
     /// Whether the account has it, in words. Null when the mount list could not be read.
     /// <paramref name="ways"/> is how many ways in the guide shows.
     /// </summary>
@@ -544,6 +565,44 @@ public sealed class UnlockGuideService(
             unlocked,
             guide.WikiPage,
             [.. guide.Paths.Select(path => UnlockReading.Path(path, details, progress, masteries, masteryNames))]);
+    }
+
+    /// <summary>
+    /// The begun step furthest along in any guide whose unlock the account has not got yet, as a
+    /// row for Today; null when there is none. A guide with nothing begun costs no request.
+    /// </summary>
+    public async Task<TodayRow?> FurthestAsync(CancellationToken ct = default)
+    {
+        if (await achievements.ProgressAsync(ct: ct) is not { } progress) return null;
+
+        var begun = UnlockGuides.All
+            .Select(guide => (Guide: guide, Step: UnlockReading.Begun(guide, progress).FirstOrDefault()))
+            .Where(pair => pair.Step is not null)
+            .OrderByDescending(pair => (double)pair.Step!.Current / pair.Step.Max);
+
+        foreach (var (guide, step) in begun)
+        {
+            if (await UnlockedAsync(guide, ct) == true) continue;
+
+            try
+            {
+                // Kept by id, so the page drawn from what is stored has the name too.
+                var named = (await offline.ReadAsync(
+                    $"today/guide-step/{step!.Id}", Gw2JsonContext.Default.ListAchievement,
+                    token => client.GetAchievementsAsync([step.Id], token), ct)).Value.FirstOrDefault();
+
+                return named is null
+                    ? null
+                    : new TodayRow(named.Name, step.Current, step.Max, L.F("Guide: {0}", guide.Name),
+                        Route: $"achievement?id={step.Id}");
+            }
+            catch (Gw2ApiException)
+            {
+                return null;
+            }
+        }
+
+        return null;
     }
 
     private async Task<(Dictionary<int, int>?, Dictionary<(int, int), string>)> MasteriesAsync(CancellationToken ct)
