@@ -99,6 +99,9 @@ public sealed class TrailGuide
     /// <summary>How far the target is from the trail.</summary>
     public double Offset { get; }
 
+    /// <summary>How far above or below a target, in metres, a trail may pass and still lead to it.</summary>
+    private const double SameLevel = 10;
+
     /// <summary>
     /// The trail that leads to the target, or null when no installed trail goes near it.
     ///
@@ -107,8 +110,14 @@ public sealed class TrailGuide
     /// pass a place; the one that starts nearer is the one worth following. Without a position —
     /// the map screen with nobody playing — simply the trail that passes closest.
     /// </summary>
+    /// <param name="up">
+    /// The target's own height in metres, where something knows it. A trail that passes far above or
+    /// below it does not lead there, however close the two lie on a flat map: half of what a
+    /// collection wants is on a ledge over somebody's map completion run.
+    /// </param>
     public static TrailGuide? Find(
-        IReadOnlyList<RouteLine> routes, double targetX, double targetY, (double X, double Y)? from = null)
+        IReadOnlyList<RouteLine> routes, double targetX, double targetY, (double X, double Y)? from = null,
+        double? up = null)
     {
         TrailGuide? best = null;
         var bestCost = double.MaxValue;
@@ -120,6 +129,11 @@ public sealed class TrailGuide
             var (target, offset) = Nearest(route.Points, targetX, targetY);
 
             if (offset > Reach) continue;
+
+            // A comparison with a height the pack left out is false, and the trail stays.
+            if (up is { } level && route.Heights is { } heights && heights.Count == route.Points.Count &&
+                Math.Abs(heights[target] - level) > SameLevel)
+                continue;
 
             var guide = new TrailGuide(route, target, offset, targetX, targetY);
 
@@ -219,7 +233,8 @@ public sealed class TrailGuide
     /// </summary>
     /// <param name="target">The objective in metres; see <see cref="MapSpace.ToMetres"/>. Its height is
     /// the trail's at the nearest point, since the API gives a point of interest none.</param>
-    public GuidedTrail? ForGame(int from, (double X, double Z) target)
+    /// <param name="up">The objective's own height, where a marker pack knows it.</param>
+    public GuidedTrail? ForGame(int from, (double X, double Z) target, double? up = null)
     {
         if (Route.Metres is not { } metres || Route.Heights is not { } heights ||
             metres.Count != Route.Points.Count || heights.Count != Route.Points.Count)
@@ -241,7 +256,7 @@ public sealed class TrailGuide
 
         if (points.Count < 2) return null;
 
-        return new GuidedTrail(Route.MapId, (target.X, heights[TargetIndex], target.Z), points);
+        return new GuidedTrail(Route.MapId, (target.X, up ?? heights[TargetIndex], target.Z), points);
     }
 
     /// <summary>

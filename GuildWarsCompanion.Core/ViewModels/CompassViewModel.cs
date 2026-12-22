@@ -105,7 +105,7 @@ public sealed partial class KindRow(TargetKind kind, string label) : ObservableO
 public sealed partial class CompassViewModel(
     GameStream stream, CompassTargets targets, MapIcons icons,
     ICompassVisibilityStore visibility, Objective objective,
-    Bridge.Protocol.Journal journal, TrailShare trails,
+    Bridge.Protocol.Journal journal, TrailShare trails, CollectionHunt hunt,
     IMainThread mainThread) : BaseViewModel
 {
     /// <summary>
@@ -133,6 +133,9 @@ public sealed partial class CompassViewModel(
     private CancellationTokenSource? _watching;
     private int _loadedMap = -1;
     private string? _loadedCharacter;
+
+    /// <summary>The <see cref="CollectionHunt.Version"/> the rows were read at.</summary>
+    private int _loadedHunt;
 
     /// <summary>How many finished things are being kept off the dial, for a line that explains
     /// why it is emptier than the in-game map.</summary>
@@ -472,8 +475,9 @@ public sealed partial class CompassViewModel(
     {
         IsLive = report.IsLive;
 
-        // Reached in the game: the objective is done, here and on the map.
-        if (trails.HasArrived(report)) ClearObjective();
+        // Reached in the game: the objective is done, here and on the map. One of a collection's
+        // entries is followed by the next instead; see CollectionHunt.
+        if (trails.HasArrived(report) && !hunt.Reached()) ClearObjective();
 
         if (report.State is not { } state)
         {
@@ -511,9 +515,10 @@ public sealed partial class CompassViewModel(
             _started = true;
         }
 
-        if (state.MapId != _loadedMap || state.CharacterName != _loadedCharacter)
-            _ = LoadAsync(state.MapId, state.CharacterName);
+        hunt.Follow(state, _map);
 
+        if (state.MapId != _loadedMap || state.CharacterName != _loadedCharacter || hunt.Version != _loadedHunt)
+            _ = LoadAsync(state.MapId, state.CharacterName);
     }
 
     /// <summary>
@@ -692,6 +697,7 @@ public sealed partial class CompassViewModel(
     {
         _loadedMap = mapId;
         _loadedCharacter = character;
+        _loadedHunt = hunt.Version;
 
         await icons.LoadAsync(ct);
 
@@ -1123,10 +1129,11 @@ public sealed partial class CompassViewModel(
         _hopLine = _hop is null ? string.Empty : PortRoute.Line(_hop);
 
         // Only for a target that is where it says it is, on the map whose trails are in hand. A
-        // world boss is placed at its map's middle, and a trail that happens to pass the middle of
-        // a map leads nowhere in particular — see CompassTarget.Precise.
+        // world boss with no known arena is placed at its map's middle, and a trail that happens to
+        // pass the middle of a map leads nowhere in particular — see CompassTarget.Precise.
         _guide = _chosen is { Precise: true } chosen && chosen.MapId == _loadedMap
-            ? TrailGuide.Find(_routes, chosen.X, chosen.Y, _last is { } here ? (here.PlayerX, here.PlayerY) : null)
+            ? TrailGuide.Find(
+                _routes, chosen.X, chosen.Y, _last is { } here ? (here.PlayerX, here.PlayerY) : null, chosen.Up)
             : null;
 
         _trailHop = _guide is { } found ? PortRoute.ToTrail(found, _chosen!, AllRows.Select(row => row.Target)) : null;
@@ -1181,8 +1188,8 @@ public sealed partial class CompassViewModel(
 
         PrecisionWarning = target.Precise
             ? null
-            : L.F("Pointing at the middle of {0}. The API publishes no spawn " +
-                  "coordinate for a world boss, so this is the map, not the arena.", target.MapName);
+            : L.F("Pointing at the middle of {0}. This boss is not always fought " +
+                  "in the same place, so this is the map, not the arena.", target.MapName);
 
         if (_started) Aim(_renderX, _renderY);
 

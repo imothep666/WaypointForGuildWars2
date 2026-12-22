@@ -123,7 +123,6 @@ public sealed class TodayService(
         // After the week: a festival runs for weeks, and what resets tonight comes first.
         var festive = await festivals.SectionsAsync(ct);
         sections.AddRange(festive);
-        if (festive.Count > 0) evidence.Saw("festival-today");
 
         return sections;
     }

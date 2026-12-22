@@ -27,6 +27,9 @@
             <StackPanel Spacing="8">
                 <TextBlock Text="{Binding MapLine}" Classes="caption" />
 
+                <TextBlock Text="{Binding HuntLine}" IsVisible="{Binding HasHunt}" Classes="caption"
+                           TextWrapping="Wrap" />
+
                 <TextBlock Text="{Binding ObjectiveLine}" Classes="inscription" FontSize="15"
                            TextWrapping="Wrap" />
 
@@ -35,6 +38,13 @@
 
                 <TextBlock Text="{Binding RouteLine}" IsVisible="{Binding HasRoute}"
                            Foreground="{StaticResource BrassBrush}" FontSize="12" TextWrapping="Wrap" />
+
+                <!-- How to get to a collection's entry. Bounded for the reason the routes are: a few
+                     packs write a page about one point. -->
+                <ScrollViewer IsVisible="{Binding HasObjectiveHint}" MaxHeight="96">
+                    <TextBlock Text="{Binding ObjectiveHint}" Classes="caption"
+                               Foreground="{StaticResource VellumBrush}" TextWrapping="Wrap" />
+                </ScrollViewer>
 
                 <!-- One flow rather than hand-cut rows: these buttons come and go with the state,
                      and a wrap keeps them in a stable order and breaks the line where it must.
@@ -52,6 +62,9 @@
                             Padding="16,10" Margin="0,0,10,8" />
                     <Button Content="{ui:T 'CLEAR OBJECTIVE'}" Command="{Binding ClearObjectiveCommand}"
                             IsVisible="{Binding HasObjective}" Classes="quiet" FontSize="11"
+                            Padding="16,10" Margin="0,0,10,8" />
+                    <Button Content="{Binding StopHuntLabel}" Command="{Binding StopHuntCommand}"
+                            IsVisible="{Binding HasHunt}" Classes="quiet" FontSize="11"
                             Padding="16,10" Margin="0,0,10,8" />
                 </WrapPanel>
 

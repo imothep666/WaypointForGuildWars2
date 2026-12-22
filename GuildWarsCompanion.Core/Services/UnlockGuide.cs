@@ -22,9 +22,18 @@ public enum UnlockStepKind
 /// </summary>
 public sealed record UnlockStep(UnlockStepKind Kind, int Id = 0, int Level = 0, string? Text = null)
 {
+    /// <summary>
+    /// The achievement this one is only needed for, and the game never says so: the quartermasters who
+    /// sell what Skyscale Medicine wants serve nobody who has not helped them first. Open to anybody
+    /// from the start, so having begun it says nothing of how far the unlock has got, and it is behind
+    /// the account once what it is for is done.
+    /// </summary>
+    public int? OnlyFor { get; init; }
+
     public static UnlockStep Achievement(int id, string? hint = null) => new(UnlockStepKind.Achievement, id, Text: hint);
     public static UnlockStep Mastery(int track, int level) => new(UnlockStepKind.Mastery, track, level);
     public static UnlockStep Story(string text) => new(UnlockStepKind.Story, Text: text);
+    public static UnlockStep Helping(int id, int with, string hint) => Achievement(id, hint) with { OnlyFor = with };
 }
 
 /// <summary>
@@ -85,6 +94,11 @@ public static class UnlockGuides
                     [
                         UnlockStep.Story(L.T("Talk to Gorrik at Skyscale Eyrie in Dragonfall for the next collections.")),
                         UnlockStep.Achievement(4707), // Skyscale Scales
+                        // Three of the medicine's five ingredients are sold by quartermasters who only
+                        // deal with somebody who has done ten events for them. It can be done early.
+                        UnlockStep.Helping(4740, 4719, L.T("opens the Crystal Bloom Quartermaster, who sells one ingredient of the medicine")),
+                        UnlockStep.Helping(4723, 4719, L.T("opens the Olmakhan Quartermaster, who sells one ingredient of the medicine")),
+                        UnlockStep.Helping(4715, 4719, L.T("opens the Mist Warden Quartermaster, who sells one ingredient of the medicine")),
                         UnlockStep.Achievement(4719), // Skyscale Medicine
                         UnlockStep.Achievement(4667), // Skyscale Fever
                         UnlockStep.Achievement(4666)  // Skyscale Eggs
@@ -397,7 +411,7 @@ public static class UnlockReading
                              || (stage.Heading is { } heading && Present(heading))
                              || stage.Steps.Any(step => step.Kind switch
                              {
-                                 UnlockStepKind.Achievement => Present(step.Id),
+                                 UnlockStepKind.Achievement => step.OnlyFor is null && Present(step.Id),
                                  UnlockStepKind.Mastery => MasteryDone(step.Id, step.Level) == true,
                                  _ => false
                              });
@@ -405,11 +419,13 @@ public static class UnlockReading
 
         bool? StepDone(UnlockStep step, int stage) => step.Kind switch
         {
-            UnlockStepKind.Achievement => AchievementDone(step.Id),
+            UnlockStepKind.Achievement => step.OnlyFor is { } with && AchievementDone(with) == true
+                ? true
+                : AchievementDone(step.Id),
             UnlockStepKind.Mastery => MasteryDone(step.Id, step.Level),
             // Done once a later stage shows; or, within its own stage, once a sibling does.
             _ => reachedFrom[stage + 1] || path.Stages[stage].Steps.Any(other =>
-                other.Kind == UnlockStepKind.Achievement && Present(other.Id))
+                other is { Kind: UnlockStepKind.Achievement, OnlyFor: null } && Present(other.Id))
                 ? true
                 : known ? false : null
         };

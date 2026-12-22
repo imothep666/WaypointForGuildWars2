@@ -87,7 +87,7 @@ public sealed record CompassVisibility(
     public static IReadOnlyList<TargetKind> AllKinds { get; } =
         [TargetKind.Heart, TargetKind.Waypoint, TargetKind.Landmark,
          TargetKind.Vista, TargetKind.HeroPoint, TargetKind.WorldBoss,
-         TargetKind.Chest, TargetKind.JumpingPuzzle];
+         TargetKind.Chest, TargetKind.JumpingPuzzle, TargetKind.Collectible, TargetKind.Event];
 
     /// <summary>The plural a filter row is labelled with. "Hearts", not "Heart".</summary>
     public static string Plural(TargetKind kind) => kind switch
@@ -99,6 +99,8 @@ public sealed record CompassVisibility(
         TargetKind.HeroPoint => L.T("Hero points"),
         TargetKind.Chest => L.T("Chests"),
         TargetKind.JumpingPuzzle => L.T("Jumping puzzles"),
+        TargetKind.Collectible => L.T("Collectibles"),
+        TargetKind.Event => L.T("Events"),
         _ => L.T("World bosses")
     };
 }

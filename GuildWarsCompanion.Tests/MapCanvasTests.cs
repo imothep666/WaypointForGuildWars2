@@ -146,6 +146,45 @@ public class MapCanvasTests
         Assert.Equal(4, scene.Wanted.Count);
     }
 
+    // --- shaded areas --------------------------------------------------------
+
+    private static readonly AreaOutline Area = new("Olmakhan Camp", [(0, 0), (1600, 0), (1600, 1600)]);
+
+    [Fact]
+    public void An_area_is_tinted_and_outlined_under_the_routes_and_the_markers()
+    {
+        var calls = Draw(new Scene { Areas = [Area], Routes = [Line], Marks = [Chest] });
+
+        var fill = calls.FindIndex(c => c.Name == "FillPath");
+        var paths = calls.Select((call, at) => (call, at)).Where(c => c.call.Name == "DrawPath").ToList();
+        var chest = calls.FindIndex(c => c.Name == "FillEllipse");
+
+        Assert.Equal(0.25f, calls[fill].Colour!.Alpha);
+        Assert.Same(calls[fill].Path, paths[0].call.Path);
+        Assert.True(fill < paths[0].at && paths[0].at < paths[1].at && paths[1].at < chest);
+
+        // Sixteen units a pixel at zoom 3, and back to where it started.
+        Assert.True(calls[fill].Path!.Closed);
+        Assert.Equal((100f, 100f), (calls[fill].Path!.Points.ElementAt(2).X, calls[fill].Path!.Points.ElementAt(2).Y));
+    }
+
+    [Fact]
+    public void An_area_s_path_is_built_again_only_for_a_zoom_or_other_areas()
+    {
+        var scene = new Scene { Areas = [Area] };
+        var canvas = new MapCanvas { Model = scene };
+
+        var first = Path(canvas);
+        Assert.Same(first, Path(canvas));
+
+        scene.Zoom = 4;
+        var zoomed = Path(canvas);
+        Assert.NotSame(first, zoomed);
+
+        scene.Areas = [Area];
+        Assert.NotSame(zoomed, Path(canvas));
+    }
+
     // --- markers -------------------------------------------------------------
 
     [Fact]
@@ -408,6 +447,8 @@ public class MapCanvasTests
         public IReadOnlyList<CompassTarget> Marks { get; init; } = [];
 
         public IReadOnlyList<RouteLine> Routes { get; set; } = [];
+
+        public IReadOnlyList<AreaOutline> Areas { get; set; } = [];
 
         public TrailGuide? Guide { get; init; }
 

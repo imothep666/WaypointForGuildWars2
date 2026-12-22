@@ -54,6 +54,7 @@ public sealed class MapViewModelTests : IDisposable
     private readonly Api _api = new();
     private readonly MemoryChoices _choices = new();
     private readonly Objective _objective = new();
+    private readonly CollectionHunt _hunt;
     private readonly Gw2Cache _cache;
     private readonly MapViewModel _map;
 
@@ -86,14 +87,15 @@ public sealed class MapViewModelTests : IDisposable
         var network = new FakeNetwork();
         var finder = new BridgeFinder(network, network, new KnownBridges(new MemoryBridgeStore()), journal);
         var markers = new MarkerStore(environment);
+        _hunt = new CollectionHunt(markers, _objective, (_, _) => Task.FromResult<AccountAchievement?>(null));
 
         _map = new MapViewModel(
             new GameStream(new DefaultStreamBinding(), finder, journal, new LocalMapNames(client, cache)),
-            new CompassTargets(client, markers, cache), client, cache,
+            new CompassTargets(client, markers, cache, _hunt), client, cache,
             new Gw2Tiles(new Decoder(), environment, _api, _ => Task.CompletedTask),
             new MapIcons(client, new Decoder(), environment), _objective, journal, markers,
             new TrailShare(new BridgeClient(network, finder, journal)), _choices,
-            new MapCatalogue(client, cache), new Navigator(), new Inline());
+            new MapCatalogue(client, cache), _hunt, new Navigator(), new Inline());
     }
 
     public void Dispose()
@@ -139,6 +141,22 @@ public sealed class MapViewModelTests : IDisposable
         Assert.Equal(5, _map.Zoom);
         Assert.Equal(1, _map.Level);
         Assert.Equal(3, _map.Levels);
+    }
+
+    /// <summary>The panel under the map grows with a mark's hint, and the screen measures again.</summary>
+    [Fact]
+    public async Task A_map_zoomed_into_stays_so_when_the_panel_takes_some_of_the_screen()
+    {
+        await PinnedAsync();
+        _map.ZoomBy(1, 0, 0, Width, Height, aboutCentre: true);
+
+        _map.Fit(Width, Height * 0.8);
+        Assert.Equal(6, _map.Zoom);
+
+        // Out again it is the whole map, at whatever level holds it now.
+        _map.ZoomBy(-9, 0, 0, Width, Height, aboutCentre: true);
+        _map.Fit(Width, Height);
+        Assert.Equal((5, 1), (_map.Zoom, _map.Level));
     }
 
     [Fact]
@@ -421,6 +439,79 @@ public sealed class MapViewModelTests : IDisposable
         _map.Apply(Playing(Queensdale, 44500, 29300));
 
         Assert.Contains("Frostgorge Sound", _map.ObjectiveDetail);
+    }
+
+    [Fact]
+    public async Task The_collection_being_gathered_is_named_until_it_is_hidden()
+    {
+        await PinnedAsync();
+        Assert.False(_map.HasHunt);
+
+        _hunt.Start(4707, "Skyscale Scales", new Dictionary<int, string> { [0] = "Scale" });
+        _map.Apply(Playing(Queensdale, 44500, 29300));
+        await Until(() => _map.HasHunt);
+
+        Assert.Equal("Skyscale Scales · none left on this map", _map.HuntLine);
+
+        await _map.StopHuntAsync();
+
+        Assert.False(_map.HasHunt);
+        Assert.Contains(_map.Marks, mark => mark.Name == Waypoint.Name);
+    }
+
+    /// <summary>Queensdale is given one of its own, stored before areas were read: the map asks once
+    /// more for those, and without a connection does without them.</summary>
+    [Fact]
+    public async Task Events_being_counted_are_named_and_shaded_until_hidden()
+    {
+        await PinnedAsync();
+
+        var region = new EventRegion(1, Queensdale, 10, [7], [new EventPlace(0, 0, "Defend the bridge.")]);
+
+        _hunt.Start(region, "Bridges", 4, null);
+        _map.Apply(Playing(Queensdale, 44500, 29300));
+        await Until(() => _map.HasHunt);
+
+        Assert.Equal("Bridges · 6 more events here", _map.HuntLine);
+        Assert.Equal("HIDE EVENTS", _map.StopHuntLabel);
+        Assert.Empty(_map.Areas);
+
+        var stored = (await _cache.GetMapDetailAsync(Queensdale))!;
+        await _cache.SaveMapDetailAsync(Queensdale, stored with
+        {
+            Sectors = new Dictionary<string, MapSector>
+            {
+                ["7"] = new(7, "Shaemoor", [[44000, 29000], [45000, 29000], [45000, 30000]]),
+                ["8"] = new(8, "Not this one", [[44000, 29000], [45000, 29000], [45000, 30000]])
+            }
+        });
+        _hunt.Learn(new AccountAchievement(1, 5, 10, false, 0));
+        _map.Apply(Playing(Queensdale, 44500, 29300));
+        await Until(() => _map.Areas.Count > 0);
+
+        Assert.Equal("Bridges · 5 more events here", _map.HuntLine);
+        Assert.Equal("Shaemoor", Assert.Single(_map.Areas).Name);
+
+        _hunt.Learn(new AccountAchievement(1, 9, 10, false, 0));
+        _map.Apply(Playing(Queensdale, 44500, 29300));
+        await Until(() => _map.HuntLine == "Bridges · 1 more event here");
+
+        await _map.StopHuntAsync();
+
+        Assert.Empty(_map.Areas);
+        Assert.False(_map.HasHunt);
+    }
+
+    [Fact]
+    public async Task An_objective_says_how_to_get_to_it()
+    {
+        await PinnedAsync();
+
+        _objective.Choose(Waypoint with { Hint = "Up the cliff." });
+        Assert.Equal("Up the cliff.", _map.ObjectiveHint);
+
+        _map.ClearObjective();
+        Assert.False(_map.HasObjectiveHint);
     }
 
     // --- asking for a frame --------------------------------------------------

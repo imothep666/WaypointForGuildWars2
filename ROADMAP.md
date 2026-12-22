@@ -4,7 +4,8 @@ What is left to build, what is deliberately not being built, and what the GW2 AP
 been proven unable to do. Kept in the repo because this list has been lost to a compacted
 conversation once already.
 
-Last verified against the code on 2026-10-07.
+Last brought up to date on 2026-12-22. The whole of it was last checked against the code on
+2026-10-07.
 
 ---
 
@@ -15,7 +16,7 @@ shortlist as it stands, with the reasoning, so the next session does not have to
 
 ### Could be built next
 
-Nothing queued. The festival dates were the last item; see the Done entry of 2026-11-03.
+Nothing queued. The last things built are in the Done entry of 2026-12-22.
 
 ### Smaller things, carried rather than forgotten
 
@@ -66,6 +67,100 @@ Nothing queued. The festival dates were the last item; see the Done entry of 202
 ---
 
 ## Done
+
+### 2026-12-22: a collection's missing entries on the map, one after the other
+
+The checklist, the map with its dots and hints, and the skyscale guide were seen on the phone.
+The compass, the objective moving on and the marks in the game were not: they need a session, and
+are in the test plan.
+
+- **SHOW ON THE MAP on a collection's checklist.** The missing entries become green dots on the map
+  and the compass. With a game running, the nearest is the objective, marked in the game by the
+  Blish HUD module, and the next nearest follows once it is reached. Without the module the next
+  follows when the API reports the entry found.
+- **The places come from marker packs.** Tekkit's All-In-One files points under an achievement and
+  the entry's position in its bit array, the index the account's progress uses. The achievement
+  stands on a category and the entry on the one below it, so the import now reads what a point
+  inherits. In that pack 229 achievements have such points. Skyscale Lost's points name no entry
+  and are left out, because one found could never be taken off again. Packs already on a phone need
+  UPDATE ALL once; the checklist says so.
+- **Reached is not found.** A dot stays until the account has the entry, some minutes later.
+- **Straight lines, not a planned round.** No pack has a trail for these, and nearest next ignores
+  cliffs. A trail more than ten metres above or below a place of known height is no longer taken
+  for the way to it, and the module does not count standing under such a place as arriving. That
+  half needs the module from the next bridge release.
+- **The quartermasters in front of Skyscale Medicine.** Three of its five ingredients are sold by
+  quartermasters who first want ten events done for them. The API links none of it, so the three
+  achievements stand in the skyscale guide by hand. The other guides' purchases were checked for
+  the same kind of lock against every achievement's own text, and none names one.
+- **Where the quartermasters' events are.** Each of the three achievements has SHOW ON THE MAP: its
+  part of Dragonfall is shaded, dots mark where events take place, its waypoint is the objective,
+  and the map says how many are still wanted. The places are from v1's event list and the borders
+  from the floor endpoint. Which areas belong to which part is published nowhere; only the camps are
+  certain, and four areas between two parts are left unshaded until an event there is seen to count.
+  No endpoint says which event is running, so the dots are places to look. Seen on the phone for the
+  Underworld and Melandru's Lost Domain; that the count goes down after an event has not been.
+- **The first map no longer freezes the app.** Every pack's routes were read from disk on the UI
+  thread, five seconds for four packs, and Android offered to close it.
+- **A zoomed map stays zoomed.** Tapping a mark with a hint made the panel grow, and the map was
+  fitted to the smaller space as a whole again.
+- **A finished collection reads as finished.** The API leaves the entries out of a finished
+  achievement, so its checklist said "0 of 21 collected".
+
+### On the phone, 2026-12-21: unlock guides, the Hall of Monuments and a currency's history
+
+Seen on the phone unless it says otherwise. What a real session has to settle is in the test plan.
+
+- **An achievement's whole prerequisite chain.** The guide named only the step before. The chain is
+  now read a level at a time, one request per level, and shown in an order it can be done in, with
+  "next" on the steps that are open. It ends at a loop, or at sixty achievements.
+- **Which achievement gives a collection entry.** The API links an achievement to its rewards and
+  never the other way, so the catalogue keeps each achievement's reward items. A collection's item
+  gains a line naming the achievement that gives it. CONVERTERS on Achievements opens Gobblers and
+  Exchanges Collector, a name nobody searches for.
+- **Unlock guides for the skyscale, the griffon, the siege turtle, Vision and Aurora**, each behind
+  a button on Achievements. The API names no prerequisites for the skyscale's achievements, so
+  the ways are written out by hand in the wiki's order, with the API's achievement and mastery ids.
+  A step the API cannot see counts as done once anything after it is in the account's list, which
+  is why Vision's masteries stand before the Trance Stone. The Aurora and turtle guides were not
+  recorded as seen on the phone.
+- **A locked collection says so.** The account's achievement list leaves out one it has not
+  unlocked, so an achievement flagged `RequiresUnlock` that is not in the list is locked. Without
+  the account's progress nothing is called locked.
+- **Standing lists mounts, expansion features and the guided legendaries**, with how to get what is
+  missing. A row with a guide opens it. A key that cannot read a section says so rather than
+  showing it all locked.
+- **"From your guides" on Today**: the skyscale hatchling's feeds, four a day, and the druid
+  runestone fragments, five a day, only while such a collection is under way. The feeds are the
+  collection's progress less where it stood before the reset. The fragments are a reminder and not
+  a count, because the API shows no purchase. Seen on the phone only as absent, on an account with
+  neither under way.
+- **A currency's history**, from a tap in the wallet: the balance as a stepped line, a bar for each
+  day's net change, and the sessions that moved it, over 7, 14 or 30 days or a year. The API keeps
+  no wallet history, so it comes from the session ledger, whose points go after a fortnight.
+  `wallet_days` keeps each day's last reading for 400 days. The year therefore fills only from
+  December 2026 on, and is nearly empty for months.
+- **The Hall of Monuments**, new in the game on 2026-12-08. The API has no endpoint for it; it is an
+  achievement group, read as it stands, so categories added later appear by themselves: the tracks
+  with their next tier, the Monumental Token, the objectives still open, and the Guild Wars 1 hall
+  in points.
+- **Home instance nodes in the phone's language.** The API gives English slugs only. Each node is
+  named by the item that unlocks it, from a table copied from the wiki's Home instance page.
+- **A mastery track unlocked but not trained counted as one level.** `/v2/account/masteries` leaves
+  `level` out for such a track, and the missing field was read as 0, which is the first level done.
+  `Level` is nullable now.
+
+### On the phone, 2026-12-11: any achievement as a goal
+
+Search over every achievement, browsing by the game's categories, the guide page with the wiki's
+how, and where each collection entry comes from. See *Achievement goals* below.
+
+### On the PC, 2026-11-26: Blish HUD restarted from the bridge
+
+A module update asks for a restart, which by hand meant quitting from the tray and starting the
+right copy with the module on its command line. The bridge does it now, from Settings and from the
+tray. A killed Blish HUD stays listed as a process for a second or two, so `IsRunning` skips
+processes that have exited and closing waits for the kill to finish.
 
 ### On the phone, 2026-11-03: festival dates from the wiki
 
@@ -187,7 +282,9 @@ Nothing queued. The festival dates were the last item; see the Done entry of 202
   find it, because Velopack gathers a channel's feed from all recent releases (`GitBase.GetReleaseFeed`).
   Nothing changed at all, nothing is released. "Build every package" on a run started by hand packs
   all four, for a change to how they are packed. Run against the release built from aa58223: the
-  desktop app is built, the bridge skipped. Not yet seen on Azure.
+  desktop app is built, the bridge skipped. Seen on Azure since: v1.0.266 carries the bridge
+  alone, v1.0.278 and v1.0.292 the app alone, v1.0.274 both. Not yet seen: an installed bridge
+  finding its last release while a newer one carries none.
 - **Today and the vault draw what was read last time, at once.** `OfflineReader.StoredOnly()`
   opens a scope in which every read on that async flow answers from the stored copy and never the
   network, through whatever services it passes (Today's fractals row goes through
@@ -2876,8 +2973,9 @@ would otherwise look broken, since free accounts cannot use it.
 
 Nodes and cats on the Account screen, missing first. The cheapest checklist in the app: both
 catalogues are small — 57 nodes, 35 cats — and the ids are **self-describing slugs**
-(`elder_wood_node`, `garden_plot_01`), so nothing needs a name lookup at all. Four short
-requests, and the catalogues answer offline once seen.
+(`elder_wood_node`, `garden_plot_01`), so the list can be read without a name lookup. Four short
+requests, and the catalogues answer offline once seen. Since 2026-12-21 a node is named by the
+item that unlocks it, in the phone's language, and the slug is only the fallback; see Done.
 
 **Two sides, on purpose.** What is missing is a shopping list, since almost every node is
 bought; what is present is a daily gathering round. One count would serve neither.

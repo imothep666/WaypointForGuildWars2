@@ -121,6 +121,9 @@ public static class CompanionServices
         services.AddSingleton<Gw2Tiles>();
         services.AddSingleton<Objective>();
         services.AddSingleton<MarkerStore>();
+        services.AddSingleton(provider => new CollectionHunt(
+            provider.GetRequiredService<MarkerStore>(), provider.GetRequiredService<Objective>(),
+            provider.GetRequiredService<Gw2Client>().GetAccountAchievementAsync));
         services.AddSingleton<PackRepository>();
         services.AddSingleton<TrailShare>();
         services.TryAddSingleton<IBridgeDiscovery, SocketBridgeDiscovery>();

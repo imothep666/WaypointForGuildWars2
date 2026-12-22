@@ -134,6 +134,45 @@ public class UnlockGuideTests
         Assert.Contains("progression", view.StateText);
     }
 
+    // A talk, a collection, and a favour for a merchant the collection buys from.
+    private static readonly UnlockPath WithMerchant = new("Way", "", "",
+    [
+        new UnlockStage(10,
+        [
+            UnlockStep.Story("Talk."), UnlockStep.Helping(13, 11, "opens the merchant"), UnlockStep.Achievement(11)
+        ])
+    ]);
+
+    private static List<GoalLine> Merchant(Dictionary<int, AccountAchievement> progress) =>
+        [.. UnlockReading.Path(WithMerchant, Names, progress, new Dictionary<int, int>(), MasteryNames).Stages[0].Lines];
+
+    /// <summary>Anybody can have helped the merchant, so it says nothing of the talk before it.</summary>
+    [Fact]
+    public void Helping_a_merchant_does_not_tick_the_talk_before_the_collection()
+    {
+        var lines = Merchant(new() { [13] = new(13, 7, 10, false, 0) });
+
+        Assert.Equal([false, false, false], lines.Select(line => line.Done));
+        Assert.Equal("next · 7 of 10", lines[1].Note);
+    }
+
+    [Fact]
+    public void A_merchant_is_behind_the_account_once_what_they_sell_is_bought()
+    {
+        var lines = Merchant(new() { [11] = new(11, 5, 5, true, 0), [13] = new(13, 7, 10, false, 0) });
+
+        Assert.Equal([true, true, true], lines.Select(line => line.Done));
+    }
+
+    [Fact]
+    public void The_skyscales_medicine_names_the_three_quartermasters_it_buys_from()
+    {
+        var helping = UnlockGuides.Skyscale.Paths[0].Stages.SelectMany(stage => stage.Steps)
+            .Where(step => step.OnlyFor == 4719);
+
+        Assert.Equal([4740, 4723, 4715], helping.Select(step => step.Id));
+    }
+
     [Fact]
     public void Each_achievement_opens_its_guide_and_story_opens_nothing()
     {

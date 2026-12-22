@@ -13,7 +13,7 @@ namespace GuildWarsCompanion.Drawing;
 /// <c>map_special_event</c> because a boss genuinely *is* an event; there is no such honest
 /// substitute here.
 ///
-/// So the two imported kinds are dots, told apart by colour, and the row in the list carries the
+/// So the imported kinds are dots, told apart by colour, and the row in the list carries the
 /// word. Shared between the dial and the map for the reason everything else in this app is:
 /// two screens drawing the same thing differently is a bug waiting to be reported as one.
 /// </summary>
@@ -23,6 +23,9 @@ internal static class TargetDot
     private static readonly Color Mist = Color.FromArgb("#9BA8B8");
     private static readonly Color Ember = Color.FromArgb("#C2603C");
 
+    /// <summary>For what is being gathered now, so it stands out from every permanent mark.</summary>
+    internal static readonly Color Jade = Color.FromArgb("#3FC58E");
+
     /// <summary>What to fill a dot with. Mist is the fallback, which is also what a kind whose
     /// icon simply failed to download gets.</summary>
     public static Color For(TargetKind kind) => kind switch
@@ -30,6 +33,8 @@ internal static class TargetDot
         TargetKind.WorldBoss => Ember,
         TargetKind.Chest => Brass,
         TargetKind.JumpingPuzzle => Mist,
+        TargetKind.Collectible => Jade,
+        TargetKind.Event => Jade,
         _ => Mist
     };
 }

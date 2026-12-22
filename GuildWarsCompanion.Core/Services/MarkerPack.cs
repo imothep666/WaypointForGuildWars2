@@ -246,6 +246,119 @@ public static class MarkerPack
         return (trails, categories);
     }
 
+    /// <summary>
+    /// Every point a pack files under one entry of an achievement.
+    ///
+    /// Two passes over the documents, because the achievement is seldom on the point itself: Tekkit
+    /// states <c>achievementId</c> on a category, <c>achievementBit</c> on the one below it, and the
+    /// point carries only its dotted path. What is on the point wins over what it inherits, the
+    /// nearest category over the ones above. Every category is read before the first point is,
+    /// since a pack may declare its tree in another document than it uses it in.
+    ///
+    /// Points that name an achievement and no entry are left out: with nothing to say which have
+    /// been found, they could never be taken off the map again.
+    /// </summary>
+    public static IReadOnlyList<StoredPlace> ReadPlaces(Stream zip, int limit = 20000)
+    {
+        var stated = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+        var found = new List<StoredPlace>();
+
+        using var archive = new ZipArchive(zip, ZipArchiveMode.Read);
+
+        var documents = archive.Entries
+            .Where(entry => entry.FullName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        void Each(Action<XmlReader> read)
+        {
+            foreach (var document in documents)
+                try
+                {
+                    using var stream = document.Open();
+                    using var reader = XmlReader.Create(stream, Settings());
+
+                    read(reader);
+                }
+                catch (Exception)
+                {
+                    // One unreadable document must not cost the rest; see Read.
+                }
+        }
+
+        Each(reader => ReadInherited(reader, stated));
+
+        Each(reader =>
+        {
+            while (found.Count < limit && reader.Read())
+            {
+                if (reader.NodeType != XmlNodeType.Element ||
+                    !reader.Name.Equals("POI", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                var type = Attribute(reader, "type") ?? string.Empty;
+
+                string? Value(string name) => Attribute(reader, name) ?? Inherited(stated, type, name);
+
+                if (!int.TryParse(Value("achievementId"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ||
+                    !int.TryParse(Value("achievementBit"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var bit) ||
+                    id <= 0 || bit < 0 || Marker(reader) is not { } marker)
+                    continue;
+
+                found.Add(new StoredPlace(
+                    id, bit, marker.MapId, marker.MetresX, marker.MetresZ, marker.MetresY,
+                    CollectionPlaces.OneLine(Value("tip-name") ?? marker.Name),
+                    CollectionPlaces.OneLine(Value("tip-description"))));
+            }
+        });
+
+        return found;
+    }
+
+    /// <summary>What a point can inherit from the categories above it.</summary>
+    private static readonly string[] Inheritable = ["achievementId", "achievementBit", "tip-name", "tip-description"];
+
+    /// <summary>What each category of one document states itself, by its full dotted path.</summary>
+    private static void ReadInherited(XmlReader reader, Dictionary<string, Dictionary<string, string>> into)
+    {
+        // The categories open around the reader, outermost first.
+        var above = new Stack<(int Depth, string Path)>();
+
+        while (reader.Read())
+        {
+            if (reader.NodeType != XmlNodeType.Element ||
+                !reader.Name.Equals("MarkerCategory", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            while (above.Count > 0 && above.Peek().Depth >= reader.Depth) above.Pop();
+
+            var name = Attribute(reader, "name") ?? string.Empty;
+            var path = above.Count > 0 ? $"{above.Peek().Path}.{name}" : name;
+
+            above.Push((reader.Depth, path));
+
+            foreach (var attribute in Inheritable)
+            {
+                if (Attribute(reader, attribute) is not { Length: > 0 } value) continue;
+
+                if (!into.TryGetValue(path, out var own))
+                    into[path] = own = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+                own.TryAdd(attribute, value);
+            }
+        }
+    }
+
+    /// <summary>An attribute from the nearest category at or above a path that states it.</summary>
+    private static string? Inherited(
+        Dictionary<string, Dictionary<string, string>> stated, string type, string name)
+    {
+        for (var path = type; path.Length > 0; path = path[..Math.Max(0, path.LastIndexOf('.'))])
+            if (stated.TryGetValue(path, out var own) && own.TryGetValue(name, out var value))
+                return value;
+
+        return null;
+    }
+
     /// <summary>Every marker in one XML document. Public for the tests, which have no zip.</summary>
     public static IReadOnlyList<PackMarker> ReadDocument(Stream xml, int limit = 20000)
     {

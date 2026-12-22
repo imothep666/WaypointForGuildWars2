@@ -71,7 +71,7 @@ public sealed class TrailShare(BridgeClient bridge)
         _target = who;
 
         var start = from is { } here ? guide.Leg(here.X, here.Y).At : guide.Back(Approach);
-        var trail = guide.ForGame(start, MapSpace.ToMetres(target.X, target.Y, area, continent));
+        var trail = guide.ForGame(start, MapSpace.ToMetres(target.X, target.Y, area, continent), target.Up);
 
         // A trail with no heights cannot be drawn in the world, and saying nothing would leave
         // the last objective's line standing. So a trail that cannot be sent clears instead.
@@ -82,8 +82,8 @@ public sealed class TrailShare(BridgeClient bridge)
     /// The objective by itself, for the game to mark where no trail leads: null when it cannot be
     /// placed.
     ///
-    /// Only a precise one — a world boss's point is the middle of its map, and a beam there would
-    /// send the player to nothing. Only on the map being looked at, since that is the map whose
+    /// Only a precise one — a boss with no arena in <see cref="BossArenas"/> is placed at the middle of
+    /// its map, and a beam there would send the player to nothing. Only on the map being looked at, since that is the map whose
     /// rectangles convert it; looked at from elsewhere, it is left as the game has it. Its height is
     /// the marker pack's where there is one, and otherwise the module's to choose — see
     /// <see cref="GuidedTrail.HeightKnown"/>.

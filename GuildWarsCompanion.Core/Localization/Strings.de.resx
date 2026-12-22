@@ -1721,8 +1721,8 @@
   <data name="Point the camera at the QR code in the bridge window." xml:space="preserve">
     <value>Richte die Kamera auf den QR-Code im Bridge-Fenster.</value>
   </data>
-  <data name="Pointing at the middle of {0}. The API publishes no spawn coordinate for a world boss, so this is the map, not the arena." xml:space="preserve">
-    <value>Zeigt auf die Mitte von {0}. Die API nennt für Weltenbosse keinen Spawnpunkt, also ist das die Karte, nicht die Arena.</value>
+  <data name="Pointing at the middle of {0}. This boss is not always fought in the same place, so this is the map, not the arena." xml:space="preserve">
+    <value>Zeigt auf die Mitte von {0}. Dieser Boss wird nicht immer am selben Ort bekämpft, also ist das die Karte, nicht die Arena.</value>
   </data>
   <data name="Points are earned and spent per region, so Central Tyria points cannot train a Maguuma track — what you can afford is judged against the region the track belongs to. Tracks you can take the next level of come first." xml:space="preserve">
     <value>Punkte werden pro Region verdient und ausgegeben, Punkte aus Zentraltyria können also keine Maguuma-Linie trainieren – was du dir leisten kannst, misst sich an der Region der Linie. Linien, deren nächste Stufe du nehmen kannst, stehen zuerst.</value>
@@ -4204,5 +4204,131 @@
   </data>
   <data name="GUILD WARS 1" xml:space="preserve">
     <value>GUILD WARS 1</value>
+  </data>
+  <data name="Collectible" xml:space="preserve">
+    <value>Sammelstück</value>
+  </data>
+  <data name="Collectibles" xml:space="preserve">
+    <value>Sammelstücke</value>
+  </data>
+  <data name="{0} places for collections" xml:space="preserve">
+    <value>{0} Orte für Sammlungen</value>
+  </data>
+  <data name="{0} · {1} left on this map" xml:space="preserve">
+    <value>{0} · noch {1} auf dieser Karte</value>
+  </data>
+  <data name="{0} · none left on this map" xml:space="preserve">
+    <value>{0} · auf dieser Karte keine mehr</value>
+  </data>
+  <data name="HIDE COLLECTION" xml:space="preserve">
+    <value>SAMMLUNG AUSBLENDEN</value>
+  </data>
+  <data name="SHOW ON THE MAP" xml:space="preserve">
+    <value>AUF DER KARTE ZEIGEN</value>
+  </data>
+  <data name="{0} of the {1} still missing can be shown on the map: {2}" xml:space="preserve">
+    <value>{0} der {1} fehlenden lassen sich auf der Karte zeigen: {2}</value>
+  </data>
+  <data name="Your marker packs may know where these are. Tap UPDATE ALL under Settings › Data once to read them for it." xml:space="preserve">
+    <value>Vielleicht wissen deine Markerpakete, wo das alles liegt. Tippe einmal unter Einstellungen › Daten auf ALLE AKTUALISIEREN, damit die App es daraus liest.</value>
+  </data>
+  <data name="opens the Crystal Bloom Quartermaster, who sells one ingredient of the medicine" xml:space="preserve">
+    <value>öffnet die Kristallblüten-Quartiermeisterin, die eine Zutat der Medizin verkauft</value>
+  </data>
+  <data name="opens the Olmakhan Quartermaster, who sells one ingredient of the medicine" xml:space="preserve">
+    <value>öffnet die Olmakhan-Quartiermeisterin, die eine Zutat der Medizin verkauft</value>
+  </data>
+  <data name="opens the Mist Warden Quartermaster, who sells one ingredient of the medicine" xml:space="preserve">
+    <value>öffnet den Nebelwächter-Quartiermeister, der eine Zutat der Medizin verkauft</value>
+  </data>
+  <data name="Event" xml:space="preserve">
+    <value>Event</value>
+  </data>
+  <data name="Events" xml:space="preserve">
+    <value>Events</value>
+  </data>
+  <data name="HIDE EVENTS" xml:space="preserve">
+    <value>EVENTS AUSBLENDEN</value>
+  </data>
+  <data name="{0} events take place here" xml:space="preserve">
+    <value>Hier finden {0} Events statt</value>
+  </data>
+  <data name="{0} · {1} more events here" xml:space="preserve">
+    <value>{0} · noch {1} Events hier</value>
+  </data>
+  <data name="{0} · {1} more events, on another map" xml:space="preserve">
+    <value>{0} · noch {1} Events, auf einer anderen Karte</value>
+  </data>
+  <data name="The map shades the part whose events count and marks where they take place. Which one is running now, the API does not say." xml:space="preserve">
+    <value>Die Karte färbt den Teil ein, dessen Events zählen, und markiert, wo sie stattfinden. Welches gerade läuft, sagt die API nicht.</value>
+  </data>
+  <data name="event|Assist the Crystal Bloom in disrupting local Brandstorms." xml:space="preserve">
+    <value>Unterstützt die Kristallblüte dabei, Brandstürme vor Ort zu unterbrechen.</value>
+  </data>
+  <data name="event|Protect the engineers while they install ley reflectors in the Burning Forest." xml:space="preserve">
+    <value>Schützt die Techniker, während sie im Brennenden Wald Ley-Reflektoren installieren.</value>
+  </data>
+  <data name="event|Stop the Branded Mender from collecting magic for Kralkatorrik." xml:space="preserve">
+    <value>Haltet den Gebrandmarkten Heilkundigen davon ab, Magie für Kralkatorrik zu sammeln.</value>
+  </data>
+  <data name="event|Escort Eternal Embers to the Olmakhan camp." xml:space="preserve">
+    <value>Begleitet Ewige Glut zum Olmakhan-Lager.</value>
+  </data>
+  <data name="event|Bonus Event: Defeat the ley-infused champion." xml:space="preserve">
+    <value>Bonus-Event: Bezwingt den Ley-infundierten Champion.</value>
+  </data>
+  <data name="event|Cull nearby enemies." xml:space="preserve">
+    <value>Schaltet Gegner in der Nähe aus.</value>
+  </data>
+  <data name="event|Defeat the Branded storm elemental and cull the Branded from the area." xml:space="preserve">
+    <value>Besiegt den Gebrandmarkten Sturm-Elementar und dezimiert die Gebrandmarkten in diesem Gebiet.</value>
+  </data>
+  <data name="event|Defeat the champion abyssal." xml:space="preserve">
+    <value>Bezwingt das Champion-Abgrundwesen.</value>
+  </data>
+  <data name="event|Defend allies as they construct a Brandstorm disruptor." xml:space="preserve">
+    <value>Verteidigt Verbündete, während sie einen Brandsturm-Unterbrecher bauen.</value>
+  </data>
+  <data name="event|Defend the bridge." xml:space="preserve">
+    <value>Verteidigt die Brücke.</value>
+  </data>
+  <data name="event|Defend the patrol!" xml:space="preserve">
+    <value>Verteidigt die Patrouille!</value>
+  </data>
+  <data name="event|Rescue the downed charr pilot." xml:space="preserve">
+    <value>Rettet die abgestürzte Charr-Pilotin.</value>
+  </data>
+  <data name="event|Assist the Olmakhan in disrupting local Brandstorms." xml:space="preserve">
+    <value>Unterstützt die Olmakhan dabei, Brandstürme vor Ort zu unterbrechen.</value>
+  </data>
+  <data name="event|Protect the engineers while they install ley reflectors in the Underworld." xml:space="preserve">
+    <value>Schützt die Techniker, während sie in der Unterwelt Ley-Reflektoren installieren.</value>
+  </data>
+  <data name="event|Escort Soul Binders to the Crystal Bloom camp." xml:space="preserve">
+    <value>Begleitet die Seelenbinder zum Kristallblüten-Lager.</value>
+  </data>
+  <data name="event|Defeat the Arbiter of the Dead." xml:space="preserve">
+    <value>Bezwingt den Verfechter der Toten.</value>
+  </data>
+  <data name="event|Stop the skritt!" xml:space="preserve">
+    <value>Haltet die Skritt auf!</value>
+  </data>
+  <data name="event|Assist the Mist Wardens in disrupting local Brandstorms." xml:space="preserve">
+    <value>Unterstützt die Nebelwächter dabei, Brandstürme vor Ort zu unterbrechen.</value>
+  </data>
+  <data name="event|Protect the engineers while they install ley reflectors in Melandru's Lost Domain." xml:space="preserve">
+    <value>Schützt die Techniker, während sie in der Verlorenen Domäne Melandrus Ley-Reflektoren installieren.</value>
+  </data>
+  <data name="event|Escort Melandru's Tears to the Olmakhan camp." xml:space="preserve">
+    <value>Begleitet die Tränen Melandrus zum Olmakhan-Lager.</value>
+  </data>
+  <data name="event|Defend your allies as they construct a Brandstorm disruptor." xml:space="preserve">
+    <value>Verteidigt Eure Verbündeten, während sie einen Brandsturm-Unterbrecher bauen.</value>
+  </data>
+  <data name="{0} · 1 more event here" xml:space="preserve">
+    <value>{0} · noch 1 Event hier</value>
+  </data>
+  <data name="{0} · 1 more event, on another map" xml:space="preserve">
+    <value>{0} · noch 1 Event, auf einer anderen Karte</value>
   </data>
 </root>

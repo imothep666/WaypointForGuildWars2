@@ -259,7 +259,7 @@ public sealed class AchievementService(
 
         // Blank entries are dropped only after the account's indices have been matched
         // against the full array, since those indices count the blanks too.
-        var entries = Collection.Checklist(bits.Count, account?.Bits)
+        var entries = Collection.Checklist(bits.Count, Collection.Completed(account, bits.Count))
             .Where(entry => !IsBlank(bits[entry.Index]))
             .ToList();
 

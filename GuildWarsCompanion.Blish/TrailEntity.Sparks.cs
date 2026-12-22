@@ -50,6 +50,12 @@ public sealed partial class TrailEntity
     /// <summary>How near the objective, in metres over the ground, counts as arriving.</summary>
     private const float Arrive = 4f;
 
+    /// <summary>How far above or below an objective of known height, in metres, still counts: under
+    /// a ledge is not at the thing lying on it. Wide, because a pack's height is where its author
+    /// stood or jumped. Not asked along a trail, whose height at the end is only the nearest
+    /// point's and need not be the objective's.</summary>
+    private const float ArriveLevel = 10f;
+
     /// <summary>The arrival burst: how many sparks, how long it lasts in seconds, how big each is,
     /// and the fall that brings them back down, in metres a second squared.</summary>
     private const int BurstSparks = 30;

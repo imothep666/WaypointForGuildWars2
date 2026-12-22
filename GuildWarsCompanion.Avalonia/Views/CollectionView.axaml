@@ -13,6 +13,12 @@
             <!-- What the collection is for, and how far along it is. -->
             <TextBlock Text="{Binding Requirement}" Classes="caption" />
             <TextBlock Text="{Binding Summary}" Classes="figure" Foreground="{StaticResource BrassBrush}" />
+            <!-- Where the missing ones are, when a marker pack says. -->
+            <TextBlock Text="{Binding PlacesLine}" IsVisible="{Binding HasPlacesLine}" Classes="caption"
+                       TextWrapping="Wrap" />
+            <Button Content="{ui:T 'SHOW ON THE MAP'}" Command="{Binding ShowOnMapCommand}"
+                    IsVisible="{Binding HasPlaces}" Classes="quiet" FontSize="11" Padding="16,10"
+                    HorizontalAlignment="Left" />
             <TextBlock Text="{Binding Notice}" IsVisible="{Binding HasNotice}" Classes="caption"
                        Margin="0,6,0,0" />
             <TextBlock Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Classes="error" />

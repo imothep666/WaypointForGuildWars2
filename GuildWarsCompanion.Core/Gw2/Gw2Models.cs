@@ -917,9 +917,9 @@ public sealed record MapInfo(
     /// <summary>
     /// The middle of the map, in continent coordinates, or null when the rect is missing.
     ///
-    /// Used for a target the API can only place to the nearest map — a world boss, whose arena
-    /// has no published coordinate. Pointing at the middle of Queensdale is a true statement
-    /// about where Queensdale is; inventing the Shadow Behemoth's exact spawn would not be.
+    /// Used for a target that can only be placed to the nearest map — a world boss with no arena in
+    /// BossArenas, such as Karka Queen. Pointing at the middle of Southsun Cove is a true statement
+    /// about where Southsun Cove is; picking one of her four settlements would not be.
     /// </summary>
     [JsonIgnore]
     public (double X, double Y)? Centre =>
@@ -987,7 +987,19 @@ public sealed record MapSkillChallenge(
 public sealed record MapDetail(
     [property: JsonPropertyName("tasks")] Dictionary<string, MapTask>? Tasks,
     [property: JsonPropertyName("points_of_interest")] Dictionary<string, MapPoi>? PointsOfInterest,
-    [property: JsonPropertyName("skill_challenges")] List<MapSkillChallenge>? SkillChallenges);
+    [property: JsonPropertyName("skill_challenges")] List<MapSkillChallenge>? SkillChallenges,
+    [property: JsonPropertyName("sectors")] Dictionary<string, MapSector>? Sectors = null);
+
+/// <summary>
+/// A named area of a map, and the corners of its border in continent coordinates.
+///
+/// Read only since 2026-12-22: a map stored on a phone before then has none, which is why
+/// <see cref="MapDetail.Sectors"/> can be null for a map that has areas.
+/// </summary>
+public sealed record MapSector(
+    [property: JsonPropertyName("id")] int Id,
+    [property: JsonPropertyName("name")] string? Name,
+    [property: JsonPropertyName("bounds")] List<List<double>>? Bounds);
 
 /// <summary>
 /// One of the game's own asset files, from /v2/files.

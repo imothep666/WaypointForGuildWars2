@@ -1,3 +1,5 @@
+using GuildWarsCompanion.Gw2;
+
 namespace GuildWarsCompanion.Services;
 
 /// <summary>One entry in a collection, and whether it is done.</summary>
@@ -13,6 +15,22 @@ public sealed record CollectionEntry(int Index, bool Done);
 /// </summary>
 public static class Collection
 {
+    /// <summary>
+    /// The entries the account has, by index.
+    ///
+    /// A finished achievement comes back without its bits: of 499 finished ones on a real account
+    /// on 2026-12-22 none had any, so a finished collection read "0 of 21 collected". Finished
+    /// with no bits is therefore all of them. Bits that are there are believed, since an
+    /// achievement can be done with some of its entries left.
+    /// </summary>
+    public static IEnumerable<int> Completed(AccountAchievement? account, int count) =>
+        account switch
+        {
+            { Bits: { Count: > 0 } bits } => bits,
+            { Done: true } => Enumerable.Range(0, Math.Max(count, 0)),
+            _ => []
+        };
+
     /// <summary>
     /// Every entry paired with whether the account has it, outstanding ones first.
     ///

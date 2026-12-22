@@ -34,7 +34,8 @@ public sealed record AchievementGuide(
     IReadOnlyList<GoalLine> Tiers,
     IReadOnlyList<GoalLine> Rewards,
     IReadOnlyList<GoalLine> Prerequisites,
-    bool HasChecklist)
+    bool HasChecklist,
+    int Current = 0)
 {
     public bool HasIcon => !string.IsNullOrWhiteSpace(IconUrl);
     public bool HasCategory => !string.IsNullOrWhiteSpace(Category);
@@ -339,7 +340,8 @@ public sealed class AchievementGuideService(
             AchievementGuides.Tiers(detail.Tiers, account),
             await RewardsAsync(detail.Rewards, ct),
             await PrerequisitesAsync(detail, progress, ct),
-            detail.Bits is { Count: > 0 });
+            detail.Bits is { Count: > 0 },
+            account?.Current ?? 0);
     }
 
     /// <summary>

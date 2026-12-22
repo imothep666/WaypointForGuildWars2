@@ -50,7 +50,11 @@
                             Margin="0,0,10,6" />
                     <Button Content="{ui:T 'CHECKLIST'}" Command="{Binding OpenChecklistCommand}" Classes="quiet"
                             IsVisible="{Binding Guide.HasChecklist}" Margin="0,0,10,6" />
+                    <Button Content="{ui:T 'SHOW ON THE MAP'}" Command="{Binding ShowOnMapCommand}" Classes="quiet"
+                            IsVisible="{Binding HasEvents}" Margin="0,0,10,6" />
                 </WrapPanel>
+                <TextBlock Text="{ui:T 'The map shades the part whose events count and marks where they take place. Which one is running now, the API does not say.'}"
+                           IsVisible="{Binding HasEvents}" Classes="caption" TextWrapping="Wrap" />
 
                 <!-- What has to come first, the whole chain in an order it can be done in; the
                      ones open now say "next". Each opens its own guide. -->

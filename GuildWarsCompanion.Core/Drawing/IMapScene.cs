@@ -46,6 +46,9 @@ public interface IMapScene
 
     IReadOnlyList<RouteLine> Routes { get; }
 
+    /// <summary>The areas to shade, a new list whenever they change; usually none.</summary>
+    IReadOnlyList<AreaOutline> Areas { get; }
+
     TrailGuide? Guide { get; }
 
     /// <summary>The first point of <see cref="Guide"/> still ahead.</summary>

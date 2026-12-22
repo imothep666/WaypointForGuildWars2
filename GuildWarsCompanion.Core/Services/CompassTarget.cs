@@ -14,7 +14,14 @@ public enum TargetKind
     Chest,
 
     /// <summary>From a marker pack, for the same reason.</summary>
-    JumpingPuzzle
+    JumpingPuzzle,
+
+    /// <summary>A missing entry of the collection being gathered; see <see cref="CollectionHunt"/>.
+    /// New kinds go after it, because they are stored by number.</summary>
+    Collectible,
+
+    /// <summary>Somewhere an event takes place now and then; see <see cref="EventRegions"/>.</summary>
+    Event
 }
 
 /// <summary>
@@ -24,9 +31,9 @@ public enum TargetKind
 /// <param name="Precise">
 /// Whether <paramref name="X"/> is the thing itself or only the middle of the map it is on.
 ///
-/// True for everything the floor endpoint publishes a coordinate for. False for a world boss:
-/// the API has no arena coordinate, so the needle points at the map and the screen has to say
-/// so rather than imply a precision it does not have.
+/// True for everything the floor endpoint publishes a coordinate for, and for a world boss with an
+/// arena in <see cref="BossArenas"/>. False for a boss without one: the needle points at the map,
+/// and the screen has to say so rather than imply a precision it does not have.
 /// </param>
 /// <param name="Id">
 /// What the account's progress is keyed by, where there is such a key: a hero point's
@@ -37,21 +44,24 @@ public enum TargetKind
 /// How high it is in the game's metres, where something knows: a marker pack's chest does, the
 /// API's points of interest do not. What lets the game draw it at its own height.
 /// </param>
+/// <param name="Hint">How to get to it, in a marker pack author's English, where they wrote it.</param>
 public sealed record CompassTarget(
     string Name, TargetKind Kind, int MapId, string MapName,
-    double X, double Y, bool Precise = true, string? Note = null, string? Id = null, double? Up = null)
+    double X, double Y, bool Precise = true, string? Note = null, string? Id = null, double? Up = null,
+    string? Hint = null)
 {
     /// <summary>
     /// Whether this is worth drawing a direction to from a given map.
     ///
-    /// False only for the awkward case the map-centre fallback creates: a world boss on the map
-    /// the character is already standing in. The arithmetic still works — the middle of
-    /// Queensdale is a real point and a character in Queensdale is some distance from it — but
+    /// False only for the awkward case the map-centre fallback creates: a world boss with no known
+    /// arena, on the map the character is already standing in. The arithmetic still works — the
+    /// middle of Southsun Cove is a real point and a character there is some distance from it — but
     /// the answer is noise. It says "walk towards the middle of the map you are in", which is
     /// not where the boss is and not information.
     ///
-    /// Found by looking at the dial rather than by reasoning: Shadow Behemoth sat four hundred
-    /// units away among the local waypoints, looking exactly like a real nearby target.
+    /// Found by looking at the dial rather than by reasoning, before the arenas were known: Shadow
+    /// Behemoth sat four hundred units away among the local waypoints, looking exactly like a real
+    /// nearby target.
     /// </summary>
     public bool CanPointFrom(int currentMapId) => Precise || MapId != currentMapId;
 
@@ -64,6 +74,8 @@ public sealed record CompassTarget(
         TargetKind.HeroPoint => L.T("Hero point"),
         TargetKind.Chest => L.T("Chest"),
         TargetKind.JumpingPuzzle => L.T("Jumping puzzle"),
+        TargetKind.Collectible => L.T("Collectible"),
+        TargetKind.Event => L.T("Event"),
         _ => L.T("World boss")
     };
 }

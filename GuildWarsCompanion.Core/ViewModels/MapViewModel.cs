@@ -25,7 +25,7 @@ namespace GuildWarsCompanion.ViewModels;
 public sealed partial class MapViewModel(
     GameStream stream, CompassTargets targets, Gw2Client api, Gw2Cache cache, Gw2Tiles tiles,
     MapIcons icons, Objective objective, Journal journal, MarkerStore markers, TrailShare trails,
-    IRouteChoiceStore choices, MapCatalogue catalogue,
+    IRouteChoiceStore choices, MapCatalogue catalogue, CollectionHunt hunt,
     INavigator navigator, IMainThread mainThread) : BaseViewModel, IMapScene
 {
     /// <summary>
@@ -213,6 +213,9 @@ public sealed partial class MapViewModel(
     /// </summary>
     public IReadOnlyList<RouteLine> Routes { get; private set; } = [];
 
+    /// <summary>The areas whose events are being counted; see <see cref="EventRegions"/>.</summary>
+    public IReadOnlyList<AreaOutline> Areas { get; private set; } = [];
+
     /// <summary>Every route this map has, filtered or not, so the chooser can list what is
     /// available rather than only what is on.</summary>
     public IReadOnlyList<RouteLine> AllRoutes { get; private set; } = [];
@@ -357,6 +360,14 @@ public sealed partial class MapViewModel(
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasObjectiveDetail))]
     private string _objectiveDetail = string.Empty;
+
+    /// <summary>How to get to the objective, in the words of the pack it came from. Empty for
+    /// anything but a collection's entry.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasObjectiveHint))]
+    private string _objectiveHint = string.Empty;
+
+    public bool HasObjectiveHint => ObjectiveHint.Length > 0;
 
     /// <summary>The port-then-walk advice, the same line the dial shows and from the same
     /// arithmetic — see <see cref="PortRoute"/>.</summary>
@@ -528,9 +539,14 @@ public sealed partial class MapViewModel(
         // The zoom that holds the whole map is also the furthest out anybody has a reason to go:
         // past it the map is a stamp in the middle of an empty screen. So the fit doubles as the
         // floor for pinching.
+        //
+        // Somebody who has zoomed in stays there. The panel under the map grows with what it has to
+        // say, so tapping a mark with a hint used to throw the map back out to the whole of it.
+        var zoomedIn = _fitted && Zoom > _fitZoom && Zoom > zoom;
+
         _fitZoom = zoom;
 
-        if (zoom == Zoom && _fitted) return;
+        if (zoomedIn || zoom == Zoom && _fitted) return;
 
         _motion.Stop();
         Underlay = null;
@@ -766,8 +782,13 @@ public sealed partial class MapViewModel(
 
         IsLive = report.IsLive;
 
-        // Reached in the game: the objective is done, here and on the compass.
-        if (trails.HasArrived(report)) ClearObjective();
+        // Reached in the game: the objective is done, here and on the compass. One of a collection's
+        // entries is followed by the next instead; see CollectionHunt.
+        if (trails.HasArrived(report) && !hunt.Reached()) ClearObjective();
+
+        if (report.State is { } here) hunt.Follow(here, _map);
+
+        if (hunt.Version != _drawnHunt) _ = RefreshMarksAsync();
 
         // Which map, and what it is called. The rules are in MapFocus, where a test can reach
         // them; what is left here is the part only a screen can do.
@@ -848,6 +869,86 @@ public sealed partial class MapViewModel(
         }
     });
 
+    /// <summary>The <see cref="CollectionHunt.Version"/> the marks on screen were read at.</summary>
+    private int _drawnHunt = -1;
+
+    /// <summary>
+    /// Reads the marks again on the map already open, after the collection being gathered moved on.
+    /// Nothing else about the map has changed, so the view stays where it is: a whole load would
+    /// fit and centre it again under the finger.
+    /// </summary>
+    private async Task RefreshMarksAsync()
+    {
+        if (_map is not { } map) return;
+
+        _drawnHunt = hunt.Version;
+
+        IReadOnlyList<CompassTarget> marks;
+        IReadOnlyList<AreaOutline> areas;
+
+        try
+        {
+            marks = await targets.OnMapAsync(map.Id, CancellationToken.None);
+            areas = await targets.AreasAsync(map.Id, CancellationToken.None);
+        }
+        catch (Gw2ApiException)
+        {
+            // A map whose landmarks were never stored, with no connection. It says so already.
+            return;
+        }
+
+        await mainThread.InvokeOnMainThreadAsync(() =>
+        {
+            // Another map was opened while this was being read, and it brings its own.
+            if (_map != map) return;
+
+            Marks = marks;
+            Areas = areas;
+            DescribeHunt();
+
+            Changed?.Invoke();
+        });
+    }
+
+    /// <summary>What is being gathered, and how much of it is left on this map. Empty when nothing
+    /// is.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasHunt))]
+    private string _huntLine = string.Empty;
+
+    public bool HasHunt => HuntLine.Length > 0;
+
+    /// <summary>What takes it off the map again, named after what it is.</summary>
+    public string StopHuntLabel => hunt.Region is null ? L.T("HIDE COLLECTION") : L.T("HIDE EVENTS");
+
+    private void DescribeHunt()
+    {
+        OnPropertyChanged(nameof(StopHuntLabel));
+
+        HuntLine = hunt.Achievement is null || _map is not { } map
+            ? string.Empty
+            : hunt.Region is { } region
+                ? (region.MapId == map.Id, hunt.EventsLeft) switch
+                {
+                    (true, 1) => L.F("{0} · 1 more event here", hunt.Title),
+                    (true, var wanted) => L.F("{0} · {1} more events here", hunt.Title, wanted),
+                    (false, 1) => L.F("{0} · 1 more event, on another map", hunt.Title),
+                    (false, var wanted) => L.F("{0} · {1} more events, on another map", hunt.Title, wanted)
+                }
+            : hunt.LeftOn(map) is var left and > 0
+                ? L.F("{0} · {1} left on this map", hunt.Title, left)
+                : L.F("{0} · none left on this map", hunt.Title);
+    }
+
+    /// <summary>Takes its marks off the map, the compass and the game.</summary>
+    [RelayCommand]
+    public Task StopHuntAsync()
+    {
+        hunt.Stop();
+
+        return RefreshMarksAsync();
+    }
+
     /// <summary>The name the map's loading screen is filed under, unless another map has been
     /// opened while it was being found.</summary>
     private async Task NameForArtAsync(MapInfo map)
@@ -905,6 +1006,8 @@ public sealed partial class MapViewModel(
 
         try
         {
+            _drawnHunt = hunt.Version;
+
             marks = await targets.OnMapAsync(mapId, ct);
         }
         catch (Gw2ApiException ex)
@@ -914,16 +1017,20 @@ public sealed partial class MapViewModel(
                          "Maps opened once with a connection stay available offline.", map.Name);
         }
 
+        var areas = await targets.AreasAsync(mapId, ct);
+
         // Whatever the downloaded packs have for this map. Local work on files already read —
         // no request, no fetch — so it sits with the markers rather than behind its own failure
         // path, and a map with no packs installed answers empty.
-        var routes = markers.RoutesOnMap(map);
+        var routes = await markers.RoutesOnMapAsync(map, ct);
 
         await mainThread.InvokeOnMainThreadAsync(() =>
         {
             if (ct.IsCancellationRequested) return;
 
             Marks = marks;
+            Areas = areas;
+            DescribeHunt();
 
             AllRoutes = routes;
             Routes = RoutePicks.Shown(routes, _chosen);
@@ -1035,6 +1142,7 @@ public sealed partial class MapViewModel(
     private void NameObjective()
     {
         ObjectiveLine = objective.Chosen is { } chosen ? chosen.Name : L.T("No objective chosen");
+        ObjectiveHint = objective.Chosen?.Hint ?? string.Empty;
 
         OnPropertyChanged(nameof(HasObjective));
 
@@ -1065,7 +1173,7 @@ public sealed partial class MapViewModel(
         // All routes, not only the ones switched on for display: choosing what the map shows must
         // not change which way somebody is sent. The same rule the compass follows.
         Guide = objective.Chosen is { Precise: true } target && target.MapId == _loadedMap
-            ? TrailGuide.Find(AllRoutes, target.X, target.Y, Player)
+            ? TrailGuide.Find(AllRoutes, target.X, target.Y, Player, target.Up)
             : null;
 
         _trailHop = Guide is { } guide && objective.Chosen is { } aim ? PortRoute.ToTrail(guide, aim, Marks) : null;

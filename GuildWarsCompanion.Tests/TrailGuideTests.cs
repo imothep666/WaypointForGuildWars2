@@ -27,6 +27,17 @@ public class TrailGuideTests
     private const double TargetX = 305;
     private const double TargetY = -300;
 
+    /// <summary>A trail under a ledge does not lead onto it.</summary>
+    [Fact]
+    public void A_trail_far_below_the_target_is_not_the_way_to_it()
+    {
+        var level = Around() with { Heights = [.. Around().Points.Select(_ => 100.0)] };
+
+        Assert.NotNull(TrailGuide.Find([level], TargetX, TargetY, up: 104));
+        Assert.Null(TrailGuide.Find([level], TargetX, TargetY, up: 140));
+        Assert.NotNull(TrailGuide.Find([Around() with { Heights = null }], TargetX, TargetY, up: 140));
+    }
+
     [Fact]
     public void A_trail_that_passes_the_target_leads_there()
     {

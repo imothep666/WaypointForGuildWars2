@@ -198,7 +198,9 @@ public sealed partial class TrailEntity : IEntity
 
         var toGoal = Vector2.Distance(new Vector2(character.X, character.Y), new Vector2(foot.X, foot.Y));
 
-        if (_arrivedAt is null && toGoal < Arrive) _arrivedAt = _seconds;
+        var level = !trail.IsObjectiveOnly || Math.Abs(character.Z - foot.Z) < ArriveLevel;
+
+        if (_arrivedAt is null && toGoal < Arrive && level) _arrivedAt = _seconds;
 
         if (!Leave()) return;
 

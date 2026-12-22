@@ -8,10 +8,11 @@ namespace GuildWarsCompanion.Services;
 ///
 /// Two sources with very different honesty about position, and the difference is carried through
 /// rather than smoothed over. Map landmarks come from /v2/continents with real coordinates.
-/// World bosses do not: the API publishes the boss list and nothing about where they spawn, so
-/// the best truthful answer is the middle of the map they are on.
+/// World bosses do not: /v2 publishes the boss list and nothing about where they spawn. Their arenas
+/// come from v1's event data, baked into <see cref="BossArenas"/>, and a boss without one there gets
+/// the best truthful answer left, the middle of the map it is on.
 /// </summary>
-public sealed class CompassTargets(Gw2Client api, MarkerStore markers, Gw2Cache cache)
+public sealed class CompassTargets(Gw2Client api, MarkerStore markers, Gw2Cache cache, CollectionHunt hunt)
 {
     /// <summary>
     /// Maps do not change between game builds, so one fetch per map per run is plenty. Keyed by
@@ -31,9 +32,9 @@ public sealed class CompassTargets(Gw2Client api, MarkerStore markers, Gw2Cache 
     /// </summary>
     public async Task<IReadOnlyList<CompassTarget>> OnMapAsync(int mapId, CancellationToken ct)
     {
-        if (_landmarks.TryGetValue(mapId, out var cached)) return cached;
-
         var map = await MapAsync(mapId, ct);
+
+        if (_landmarks.TryGetValue(mapId, out var cached)) return WithPacks(cached, map);
 
         var detail = await DetailAsync(map, ct);
 
@@ -64,24 +65,71 @@ public sealed class CompassTargets(Gw2Client api, MarkerStore markers, Gw2Cache 
                     L.T("Hero point"), TargetKind.HeroPoint, map.Id, map.Name, at.X, at.Y,
                     Id: hero.Id));
 
-        // Whatever a downloaded pack has for this map, on the end. Deliberately not cached
-        // into _landmarks with the rest: the pack can be replaced or removed while the app is
-        // running, and a chest that survives being removed would have to be explained.
-        var packed = markers.OnMap(map);
-
         _landmarks[mapId] = found;
 
-        return packed.Count == 0 ? found : [.. found, .. packed];
+        return WithPacks(found, map);
+    }
+
+    /// <summary>
+    /// The map's own landmarks, with whatever a downloaded pack has for it on the end, and what is
+    /// missing there of the collection being gathered.
+    ///
+    /// Never kept with the landmarks: a pack can be replaced or removed while the app is running,
+    /// and a chest that survives being removed would have to be explained. A collection's entries
+    /// go as they are found.
+    /// </summary>
+    private IReadOnlyList<CompassTarget> WithPacks(IReadOnlyList<CompassTarget> found, MapInfo map)
+    {
+        var packed = markers.OnMap(map);
+        var wanted = hunt.OnMap(map);
+
+        return packed.Count + wanted.Count == 0 ? found : [.. found, .. packed, .. wanted];
+    }
+
+    /// <summary>
+    /// The borders of the areas whose events are being counted, on the map they are on; empty
+    /// everywhere else.
+    ///
+    /// A map stored before its areas were read is asked for once more. With no connection the
+    /// shading is left out rather than the map: the marks need nothing fetched.
+    /// </summary>
+    public async Task<IReadOnlyList<AreaOutline>> AreasAsync(int mapId, CancellationToken ct)
+    {
+        if (hunt.Region is not { } region || region.MapId != mapId) return [];
+
+        try
+        {
+            var map = await MapAsync(mapId, ct);
+            var detail = await DetailAsync(map, ct);
+
+            if (detail.Sectors is null)
+            {
+                detail = await api.GetMapDetailAsync(map, ct);
+
+                await cache.SaveMapDetailAsync(mapId, detail, ct);
+            }
+
+            return
+            [
+                .. (detail.Sectors?.Values ?? Enumerable.Empty<MapSector>())
+                    .Where(sector => region.Sectors.Contains(sector.Id) && sector.Bounds is { Count: > 2 })
+                    .Select(sector => new AreaOutline(sector.Name ?? string.Empty,
+                        [.. sector.Bounds!.Select(Point).OfType<(double X, double Y)>()]))
+            ];
+        }
+        catch (Gw2ApiException)
+        {
+            return [];
+        }
     }
 
     /// <summary>
     /// The world bosses due next, pointed at to the nearest map.
     ///
-    /// <see cref="CompassTarget.Precise"/> is false for every one of these, and that is the whole
-    /// point of the flag. The Guild Wars 2 API publishes no spawn coordinates — /v2/worldbosses
-    /// is a list of names — and the eleven arena positions are not something to hardcode from
-    /// memory and present as fact. The middle of the map is a true statement; the exact spawn
-    /// would be a guess wearing a decimal point.
+    /// A boss with an arena in <see cref="BossArenas"/> is placed there. One without, which is Karka
+    /// Queen alone, is placed at the middle of its map with <see cref="CompassTarget.Precise"/>
+    /// false, and that is the whole point of the flag: the middle of the map is a true statement,
+    /// where a spawn picked for her would be a guess wearing a decimal point.
     /// </summary>
     /// <param name="within">
     /// How far ahead to look. A boss six hours out is not a thing anyone is walking towards.
@@ -228,7 +276,7 @@ public sealed class CompassTargets(Gw2Client api, MarkerStore markers, Gw2Cache 
     /// points.
     /// </summary>
     public async Task<IReadOnlyList<RouteLine>> RoutesAsync(int mapId, CancellationToken ct) =>
-        markers.RoutesOnMap(await MapAsync(mapId, ct));
+        await markers.RoutesOnMapAsync(await MapAsync(mapId, ct), ct);
 
     /// <summary>
     /// One map's description: from memory, then from disk, then from the API.

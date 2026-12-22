@@ -79,6 +79,9 @@ public sealed class MapCanvas : IDrawable
 
         Tiles(canvas, model, left, top, width, height);
 
+        // Under everything but the ground itself, which has to stay readable through it.
+        Areas(canvas, model, left, top);
+
         // Under the markers, because a route is the ground and a marker is the thing to reach.
         // A line drawn over a heart would hide the one symbol somebody is aiming a tap at.
         Routes(canvas, model, left, top);
@@ -227,6 +230,82 @@ public sealed class MapCanvas : IDrawable
     }
 
     /// <summary>
+    /// The areas whose events count, tinted and outlined in the green of the marks inside them.
+    ///
+    /// Built in grid coordinates and moved with the canvas like the routes are, for the same reason.
+    /// </summary>
+    private void Areas(ICanvas canvas, IMapScene model, double left, double top)
+    {
+        if (model.Areas.Count == 0) return;
+
+        if (model.Zoom != _areasZoom || !ReferenceEquals(model.Areas, _areasFor))
+        {
+            _areas.Clear();
+
+            foreach (var area in model.Areas)
+            {
+                var path = Trace(area.Points, model);
+
+                path.Close();
+                _areas.Add(path);
+            }
+
+            _areasZoom = model.Zoom;
+            _areasFor = model.Areas;
+        }
+
+        var scale = (float)model.Scale;
+
+        canvas.SaveState();
+
+        canvas.Translate(_offsetX - (float)(left / Density), _offsetY - (float)(top / Density));
+        canvas.Scale(scale, scale);
+
+        canvas.FillColor = Shade;
+        canvas.StrokeColor = TargetDot.Jade;
+        canvas.StrokeSize = 2 / scale;
+        canvas.StrokeLineJoin = LineJoin.Round;
+
+        foreach (var area in _areas)
+        {
+            canvas.FillPath(area);
+            canvas.DrawPath(area);
+        }
+
+        canvas.RestoreState();
+    }
+
+    /// <summary>A quarter strength: seen against grass and rock alike, with the map still legible
+    /// under it.</summary>
+    private static readonly Color Shade = TargetDot.Jade.WithAlpha(0.25f);
+
+    private readonly List<PathF> _areas = [];
+
+    private IReadOnlyList<AreaOutline> _areasFor = [];
+
+    private int _areasZoom = -1;
+
+    /// <summary>Continent points as a path in tile grid coordinates.</summary>
+    private PathF Trace(IEnumerable<(double X, double Y)> points, IMapScene model)
+    {
+        var path = new PathF();
+        var first = true;
+
+        foreach (var (px, py) in points)
+        {
+            var x = (float)(TileGeometry.ToPixels(px, model.Zoom, model.Reference) / Density);
+            var y = (float)(TileGeometry.ToPixels(py, model.Zoom, model.Reference) / Density);
+
+            if (first) path.MoveTo(x, y);
+            else path.LineTo(x, y);
+
+            first = false;
+        }
+
+        return path;
+    }
+
+    /// <summary>
     /// The routes a pack carries for this map, as lines.
     ///
     /// <b>The paths are built once and moved, not rebuilt every frame.</b> A path is built in the
@@ -354,21 +433,7 @@ public sealed class MapCanvas : IDrawable
         if (_guidePath is null || !ReferenceEquals(guide, _guideFor) ||
             model.GuideFrom != _guideFrom || model.Zoom != _guideZoom)
         {
-            var path = new PathF();
-            var first = true;
-
-            foreach (var (px, py) in guide.Stretch(model.GuideFrom))
-            {
-                var x = (float)(TileGeometry.ToPixels(px, model.Zoom, model.Reference) / Density);
-                var y = (float)(TileGeometry.ToPixels(py, model.Zoom, model.Reference) / Density);
-
-                if (first) path.MoveTo(x, y);
-                else path.LineTo(x, y);
-
-                first = false;
-            }
-
-            _guidePath = path;
+            _guidePath = Trace(guide.Stretch(model.GuideFrom), model);
             _guideFor = guide;
             _guideFrom = model.GuideFrom;
             _guideZoom = model.Zoom;

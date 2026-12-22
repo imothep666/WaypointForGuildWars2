@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using System.Collections.Concurrent;
+using System.Net;
 using System.Net.Http.Headers;
 
 using GuildWarsCompanion.Gw2;
@@ -67,8 +68,10 @@ public sealed class MarkerStore(AppEnvironment environment)
     /// 6 knows Tekkit's puzzles that never say "jp" by the wiki's names (2026-10-13). Only Tekkit's
     /// read changes, but since its size check, an unchanged All-In-One would otherwise never be
     /// read again.
+    /// 7 kept the places of achievement entries, for showing what a collection still wants
+    /// (2026-12-22).
     /// </summary>
-    private const int ImportFormat = 6;
+    private const int ImportFormat = 7;
 
     /// <summary>The ceiling on routes kept from one pack. See <see cref="MarkerPack.ReadRoutes"/>
     /// for what it costs and why it is this number.</summary>
@@ -96,11 +99,14 @@ public sealed class MarkerStore(AppEnvironment environment)
 
     private List<MarkerPackRecord>? _packs;
 
-    private readonly Dictionary<string, IReadOnlyList<StoredMarker>> _markers = [];
+    // Concurrent, because routes are read on a pool thread while a screen asks for the rest.
+    private readonly ConcurrentDictionary<string, IReadOnlyList<StoredMarker>> _markers = [];
 
-    private readonly Dictionary<string, IReadOnlyList<StoredRoute>> _routes = [];
+    private readonly ConcurrentDictionary<string, IReadOnlyList<StoredRoute>> _routes = [];
 
-    private readonly Dictionary<string, IReadOnlyDictionary<string, string>> _names = [];
+    private readonly ConcurrentDictionary<string, IReadOnlyDictionary<string, string>> _names = [];
+
+    private readonly ConcurrentDictionary<string, IReadOnlyList<StoredPlace>> _places = [];
 
     /// <summary>Every pack on the device, in the order they were added.</summary>
     public IReadOnlyList<MarkerPackRecord> Packs => Index();
@@ -124,6 +130,20 @@ public sealed class MarkerStore(AppEnvironment environment)
 
         return found.Count == 0 ? found : MarkerLibrary.Deduplicate(found);
     }
+
+    /// <summary>
+    /// Where the entries of one achievement are, on every map, by every pack that says. The first
+    /// pack's word comes first.
+    /// </summary>
+    public IReadOnlyList<StoredPlace> Places(int achievement) =>
+        [.. Index().SelectMany(pack => Places(pack.Id)).Where(place => place.AchievementId == achievement)];
+
+    /// <summary>Whether a pack here was read before places were kept, so that "no pack knows where
+    /// this is" may only mean that it has not been asked.</summary>
+    public bool HasUnreadPlaces => Index().Any(pack => pack.Imported < PlacesSince);
+
+    /// <summary>The <see cref="ImportFormat"/> that first kept places.</summary>
+    private const int PlacesSince = 7;
 
     /// <summary>
     /// Every route every pack has for one map, in continent coordinates and named in the
@@ -166,6 +186,22 @@ public sealed class MarkerStore(AppEnvironment environment)
 
         return found;
     }
+
+    /// <summary>One read of the packs' routes at a time; a second screen waits for the first's.</summary>
+    private readonly object _reading = new();
+
+    /// <summary>
+    /// The same, off the caller's thread, which for a screen is the only way to ask.
+    ///
+    /// The first answer after a start reads every pack's routes from disk. Four packs are 26 MB of
+    /// them, and on the UI thread that held the map still for five seconds: long enough for Android
+    /// to offer to close the app (2026-12-22).
+    /// </summary>
+    public Task<IReadOnlyList<RouteLine>> RoutesOnMapAsync(MapInfo map, CancellationToken ct = default) =>
+        Task.Run(() =>
+        {
+            lock (_reading) return RoutesOnMap(map);
+        }, ct);
 
     /// <summary>
     /// Adds a pack, or re-fetches one that is already here.
@@ -263,13 +299,15 @@ public sealed class MarkerStore(AppEnvironment environment)
     {
         var packs = Index().Where(p => p.Id != id).ToList();
 
-        _markers.Remove(id);
-        _routes.Remove(id);
-        _names.Remove(id);
+        _markers.TryRemove(id, out _);
+        _routes.TryRemove(id, out _);
+        _names.TryRemove(id, out _);
+        _places.TryRemove(id, out _);
 
         Delete(File(id + ".tsv"));
         Delete(File(id + ".routes"));
         Delete(File(id + ".names"));
+        Delete(File(id + ".places"));
 
         Save(packs);
     }
@@ -351,6 +389,11 @@ public sealed class MarkerStore(AppEnvironment environment)
             await using (var file = System.IO.File.OpenRead(pack))
                 (routes, categories) = MarkerPack.ReadRoutes(file, MostRoutes);
 
+            IReadOnlyList<StoredPlace> places;
+
+            await using (var file = System.IO.File.OpenRead(pack))
+                places = MarkerPack.ReadPlaces(file, MostKept);
+
             await System.IO.File.WriteAllTextAsync(
                 File(id + ".tsv"), MarkerLibrary.Write(kept), ct);
 
@@ -360,9 +403,13 @@ public sealed class MarkerStore(AppEnvironment environment)
             await System.IO.File.WriteAllTextAsync(
                 File(id + ".names"), RouteNames.Write(categories), ct);
 
+            await System.IO.File.WriteAllTextAsync(
+                File(id + ".places"), CollectionPlaces.Write(places), ct);
+
             _markers[id] = kept;
             _routes[id] = routes;
             _names[id] = RouteNames.Lookup(categories);
+            _places[id] = places;
 
             var maps = kept.Select(m => m.MapId).Distinct().Count();
 
@@ -399,6 +446,8 @@ public sealed class MarkerStore(AppEnvironment environment)
                 said.Add(routes.Count >= MostRoutes
                     ? L.F("{0} routes — the most this app keeps", routes.Count)
                     : L.F("{0} routes", routes.Count));
+
+            if (places.Count > 0) said.Add(L.F("{0} places for collections", places.Count));
 
             return new MarkerImport(
                 kept.Count, maps,
@@ -476,6 +525,24 @@ public sealed class MarkerStore(AppEnvironment environment)
         catch (Exception)
         {
             return _names[id] = new Dictionary<string, string>();
+        }
+    }
+
+    private IReadOnlyList<StoredPlace> Places(string id)
+    {
+        if (_places.TryGetValue(id, out var already)) return already;
+
+        try
+        {
+            var path = File(id + ".places");
+
+            return _places[id] = System.IO.File.Exists(path)
+                ? CollectionPlaces.Read(System.IO.File.ReadAllText(path))
+                : [];
+        }
+        catch (Exception)
+        {
+            return _places[id] = [];
         }
     }
 

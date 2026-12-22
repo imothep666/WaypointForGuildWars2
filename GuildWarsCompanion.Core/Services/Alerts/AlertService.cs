@@ -114,7 +114,6 @@ public sealed class AlertService(
             if (live.Name is not null && await InGameAsync(alert, ct))
             {
                 inGame++;
-                evidence.Saw("alert-in-game");
             }
             else
             {

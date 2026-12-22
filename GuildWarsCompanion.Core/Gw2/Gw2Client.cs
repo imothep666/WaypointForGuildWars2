@@ -270,6 +270,24 @@ public sealed class Gw2Client(HttpClient http)
         GetAsync("account/achievements", Gw2JsonContext.Default.ListAccountAchievement, ct);
 
     /// <summary>
+    /// The account's word on one achievement, or null when it has none: not started, or locked,
+    /// which the API answers with "no such id". For asking again and again about the one being
+    /// worked on, where the whole list would be thousands of lines each time.
+    /// </summary>
+    public async Task<AccountAchievement?> GetAccountAchievementAsync(int id, CancellationToken ct = default)
+    {
+        try
+        {
+            return (await GetAsync(
+                $"account/achievements?ids={id}", Gw2JsonContext.Default.ListAccountAchievement, ct)).FirstOrDefault();
+        }
+        catch (Gw2ApiException ex) when (ex.Kind is Gw2ErrorKind.NotFound)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// The home instance catalogues and what this account has of them.
     ///
     /// Cheap on every side: 57 nodes and 35 cats, and the node ids are self-describing slugs

@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuildWarsCompanion.Data;
+using GuildWarsCompanion.Gw2;
 using GuildWarsCompanion.Host;
 using GuildWarsCompanion.Services;
 
@@ -12,11 +13,13 @@ namespace GuildWarsCompanion.ViewModels;
 /// </summary>
 public sealed partial class AchievementViewModel(
     AchievementGuideService guides, AchievementWiki wiki, GoalStore goals,
-    INavigator navigator, ISystemActions system, TestEvidence evidence) : BaseViewModel, IQueryTarget
+    INavigator navigator, ISystemActions system, TestEvidence evidence,
+    CollectionHunt hunt, CompassTargets targets, MapViewModel map) : BaseViewModel, IQueryTarget
 {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasGuide))]
     [NotifyPropertyChangedFor(nameof(Title))]
+    [NotifyPropertyChangedFor(nameof(HasEvents))]
     private AchievementGuide? _guide;
 
     [ObservableProperty]
@@ -33,6 +36,9 @@ public sealed partial class AchievementViewModel(
     public bool HasGuide => Guide is not null;
 
     public string? Title => Guide?.Name;
+
+    /// <summary>Whether it still wants events from a part of a map this knows.</summary>
+    public bool HasEvents => Guide is { Done: false } guide && EventRegions.For(guide.Id) is not null;
 
     public string GoalLabel => IsGoal ? L.T("UNPIN GOAL") : L.T("PIN AS GOAL");
 
@@ -107,6 +113,39 @@ public sealed partial class AchievementViewModel(
     [RelayCommand]
     public Task OpenChecklistAsync() =>
         Guide is { HasChecklist: true } guide ? navigator.GoToAsync($"collection?id={guide.Id}") : Task.CompletedTask;
+
+    /// <summary>
+    /// Shades the part of the map whose events count, marks where they take place, and opens the
+    /// map with that part's waypoint as the objective.
+    /// </summary>
+    [RelayCommand]
+    public async Task ShowOnMapAsync()
+    {
+        if (Guide is not { } guide || EventRegions.For(guide.Id) is not { } region) return;
+
+        ErrorMessage = null;
+
+        try
+        {
+            var info = await targets.InfoAsync(region.MapId, CancellationToken.None);
+            var marks = await targets.OnMapAsync(region.MapId, CancellationToken.None);
+
+            hunt.Start(region, guide.Name, guide.Current, region.Camp(info, marks));
+
+            evidence.Saw("event-map");
+
+            // Before the navigation, as the map picker does it, so the load is under way when it appears.
+            map.Pin(info.Id, info.Name);
+        }
+        catch (Gw2ApiException ex)
+        {
+            // A map never opened, and no connection to ask for it.
+            ErrorMessage = Describe(ex);
+            return;
+        }
+
+        await navigator.GoToAsync("//map");
+    }
 
     /// <summary>A reward's item page, or an achievement that has to come first.</summary>
     [RelayCommand]
