@@ -100,6 +100,21 @@ are in the test plan.
   certain, and four areas between two parts are left unshaded until an event there is seen to count.
   No endpoint says which event is running, so the dots are places to look. Seen on the phone for the
   Underworld and Melandru's Lost Domain; that the count goes down after an event has not been.
+- **The hint on the card in the game.** The objective card said the name, distance and height, so
+  how to get to an entry still meant looking at the phone. Under them it now has how far along the
+  collection is and the hint, broken to at most eight lines, and with events how many are wanted.
+  SKIP takes the next nearest entry; a skipped one comes round again once the others on the map have
+  been up, a reached one does not. The phone does the choosing and only listens with its map or
+  compass open, so a press nobody answers says so after six seconds. The trail's text gained `hint`,
+  `progress` and `skip` lines and the module link `details` and `skip`; a bridge or a module from
+  before them gets the trail without. Seen in the real Blish HUD 1.3.0 over a stand-in window, with
+  the real bridge: short and long hints, a camp's four events, SKIP pressed, waiting, unanswered and
+  answered. Not seen in the game, nor with the phone at the other end, and it needs the module from
+  the next bridge release.
+- **The card can be dragged.** It never could: Blish HUD keeps a press on a control from Windows, so
+  the button never read as down and the drag ended where it began. Found by the player dragging it.
+- **An entry reached before can be chosen again.** With everything on a map reached, one picked by
+  hand to go back for could be cleared on the next report.
 - **The first map no longer freezes the app.** Every pack's routes were read from disk on the UI
   thread, five seconds for four packs, and Android offered to close it.
 - **A zoomed map stays zoomed.** Tapping a mark with a hint made the panel grow, and the map was

@@ -4331,4 +4331,13 @@
   <data name="{0} · 1 more event, on another map" xml:space="preserve">
     <value>{0} · noch 1 Event, auf einer anderen Karte</value>
   </data>
+  <data name="{0} of {1} found" xml:space="preserve">
+    <value>{0} von {1} gefunden</value>
+  </data>
+  <data name="1 more event" xml:space="preserve">
+    <value>noch 1 Event</value>
+  </data>
+  <data name="{0} more events" xml:space="preserve">
+    <value>noch {0} Events</value>
+  </data>
 </root>

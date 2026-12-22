@@ -167,7 +167,7 @@ public sealed partial class CollectionViewModel(
         if (PlacesMap is not { } place) return;
 
         hunt.Start(_id, Title ?? string.Empty,
-            Rows.Where(row => !row.Done).ToDictionary(row => row.Index, row => row.Name));
+            Rows.Where(row => !row.Done).ToDictionary(row => row.Index, row => row.Name), Rows.Count);
 
         evidence.Saw("collection-map");
 

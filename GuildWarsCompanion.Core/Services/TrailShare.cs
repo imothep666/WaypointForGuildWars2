@@ -14,9 +14,11 @@ namespace GuildWarsCompanion.Services;
 ///
 /// And the way back: when the game reports the objective reached — see
 /// <see cref="GameReport.Arrived"/> — <see cref="HasArrived"/> says so, once, for the screen that
-/// hears it first to clear the objective.
+/// hears it first to clear the objective. <see cref="HasSkipped"/> is the same for the card's SKIP.
 /// </summary>
-public sealed class TrailShare(BridgeClient bridge)
+/// <param name="hunt">What the objective may be one of, for the card in the game to say how far
+/// along it is.</param>
+public sealed class TrailShare(BridgeClient bridge, CollectionHunt? hunt = null)
 {
     /// <summary>What was last sent: the objective, its map and the trail's name. Null before
     /// anything, and "none" once a clear has gone out.</summary>
@@ -50,7 +52,7 @@ public sealed class TrailShare(BridgeClient bridge)
 
             // No trail to it, but it is a place: the game shows the objective by itself.
             _target = who;
-            Say(alone.Named(target.Name), $"{who}|alone");
+            Say(Card(alone, target, map), $"{who}|alone");
             return;
         }
 
@@ -75,7 +77,7 @@ public sealed class TrailShare(BridgeClient bridge)
 
         // A trail with no heights cannot be drawn in the world, and saying nothing would leave
         // the last objective's line standing. So a trail that cannot be sent clears instead.
-        Say(trail?.Named(target.Name), trail is null ? "none" : $"{who}|{guide.Route.Name}");
+        Say(trail is null ? null : Card(trail, target, map), trail is null ? "none" : $"{who}|{guide.Route.Name}");
     }
 
     /// <summary>
@@ -100,6 +102,11 @@ public sealed class TrailShare(BridgeClient bridge)
         return new GuidedTrail(target.MapId, (x, target.Up ?? 0, z), [], heightKnown: target.Up is not null);
     }
 
+    /// <summary>The trail with what the card in the game says about the objective.</summary>
+    private GuidedTrail Card(GuidedTrail trail, CompassTarget target, MapInfo map) =>
+        trail.Named(target.Name).Detailed(
+            target.Hint, hunt?.Progress(target), hunt?.CanSkip(target, map) ?? false);
+
     /// <summary>The objective the last word was about, so a different one can clear the line.</summary>
     private string? _target;
 
@@ -120,21 +127,46 @@ public sealed class TrailShare(BridgeClient bridge)
     /// </summary>
     public bool HasArrived(GameReport report)
     {
-        if (report.Arrived is not { } arrived || _sent is not { } sent) return false;
-
-        if (arrived.MapId != sent.MapId ||
-            Math.Abs(arrived.X - sent.Target.X) > Same ||
-            Math.Abs(arrived.Z - sent.Target.Z) > Same)
-            return false;
+        if (!Names(report.Arrived, _sent)) return false;
 
         _sent = null;
 
         return true;
     }
 
+    /// <summary>
+    /// Whether <paramref name="report"/> says the player pressed SKIP on the objective the trail was
+    /// sent for. True once for each trail sent, for the reason <see cref="HasArrived"/> is.
+    /// </summary>
+    public bool HasSkipped(GameReport report)
+    {
+        if (!Names(report.Skipped, _sent) || ReferenceEquals(_skipped, _sent)) return false;
+
+        _skipped = _sent;
+
+        return true;
+    }
+
+    /// <summary>The trail whose skip has been heard.</summary>
+    private GuidedTrail? _skipped;
+
+    private static bool Names(TrailArrival? objective, GuidedTrail? sent) =>
+        objective is not null && sent is not null &&
+        objective.MapId == sent.MapId &&
+        Math.Abs(objective.X - sent.Target.X) <= Same &&
+        Math.Abs(objective.Z - sent.Target.Z) <= Same;
+
+    /// <summary>What the card last said. A collection moving on is a reason to send the same trail
+    /// again, though the objective and the trail are the ones already out.</summary>
+    private string? _saidCard;
+
     private void Say(GuidedTrail? trail, string key)
     {
-        if (key == _said) return;
+        var card = $"{trail?.Hint}|{trail?.Progress}|{trail?.CanSkip}";
+
+        if (key == _said && card == _saidCard) return;
+
+        _saidCard = card;
 
         _sent = trail;
 

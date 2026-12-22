@@ -29,8 +29,8 @@ namespace GuildWarsCompanion.Blish;
 /// a trail is a trail, so what is left here is whether the game is in a state to receive an emote,
 /// and drawing the line.
 ///
-/// Its only window is the objective card — the name, distance and height of what the trail leads
-/// to — besides the boxes the phone's alerts come up in, and its only icon the corner one, which
+/// Its only window is the objective card — the name, distance, height and hint of what the trail
+/// leads to, and a button to skip it — besides the boxes the phone's alerts come up in, and its only icon the corner one, which
 /// says whether the bridge is there and shows or hides the card.
 /// </summary>
 [Export(typeof(Module))]
@@ -78,6 +78,8 @@ public sealed class CompanionModule : Module
 
     private ObjectiveCard? _card;
 
+    private readonly SkipButton _skip = new SkipButton();
+
     /// <summary>The alerts on screen, oldest first; each takes itself out once it has faded.</summary>
     private readonly List<AlertBox> _alertBoxes = new List<AlertBox>();
     private CornerIcon? _icon;
@@ -117,6 +119,12 @@ public sealed class CompanionModule : Module
             if (_cardX is null || _cardY is null) return;
             _cardX.Value = at.X;
             _cardY.Value = at.Y;
+        };
+
+        _card.SkipPressed += () =>
+        {
+            if (_trail.Current is { CanSkip: true } trail && _skip.Press(DateTime.UtcNow))
+                Reply(ModuleWire.Skip(trail));
         };
 
         _icon = new CornerIcon
@@ -207,6 +215,7 @@ public sealed class CompanionModule : Module
         lock (_writing) _writer = writer;
         _connected = true;
 
+        Reply(ModuleWire.Details);
         Reply(ModuleWire.Alerts(_showAlerts?.Value != false));
 
         Logger.Info("Connected to the Waypoint bridge.");
@@ -244,7 +253,7 @@ public sealed class CompanionModule : Module
 
         // A bound on the block, on top of GuideWire's own: a bridge that never sends "end" must not
         // grow this for ever.
-        for (var lines = 0; lines < GuideWire.MostPoints + 8; lines++)
+        for (var lines = 0; lines < GuideWire.MostPoints + GuideWire.MostOtherLines; lines++)
         {
             var text = await reader.ReadLineAsync();
             if (text is null) return;
@@ -276,7 +285,16 @@ public sealed class CompanionModule : Module
     protected override void Update(GameTime gameTime)
     {
         if (Interlocked.Exchange(ref _arrivedTrail, null) is { } arrived)
-            _trail.Show(arrived as GuidedTrail);
+        {
+            var trail = arrived as GuidedTrail;
+
+            // The same objective again only has a new count on it, and answers no skip.
+            if (trail is null || _trail.Current is not { } before ||
+                ModuleWire.Objective(trail) != ModuleWire.Objective(before))
+                _skip.Answered();
+
+            _trail.Show(trail);
+        }
 
         while (_asked.TryDequeue(out var line))
         {
@@ -351,11 +369,11 @@ public sealed class CompanionModule : Module
         if (GameService.Gw2Mumble.CurrentMap.Id != trail.MapId)
         {
             // MumbleLink's metres restart on every map: no distance means anything from here.
-            _card.Say(trail.Name, Words.OtherMap, null, quiet: true);
+            _card.Say(trail.Name, Words.OtherMap, null, quiet: true, trail.Progress);
         }
         else if (_trail.HasArrived)
         {
-            _card.Say(trail.Name, Words.Arrived, null, quiet: false);
+            _card.Say(trail.Name, Words.Arrived, null, quiet: false, trail.Progress, trail.Hint);
         }
         else
         {
@@ -364,7 +382,8 @@ public sealed class CompanionModule : Module
             var across = Math.Sqrt(Math.Pow(trail.Target.X - character.X, 2) + Math.Pow(trail.Target.Z - character.Y, 2));
 
             _card.Say(trail.Name, CardText.Distance(across),
-                CardText.Climb(trail.Target.Up - character.Z, trail.HeightKnown), quiet: false);
+                CardText.Climb(trail.Target.Up - character.Z, trail.HeightKnown), quiet: false,
+                trail.Progress, trail.Hint, trail.CanSkip ? _skip.At(DateTime.UtcNow) : null);
         }
 
         if (!_cardPlaced && _cardX is not null && _cardY is not null)

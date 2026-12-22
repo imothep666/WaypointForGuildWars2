@@ -786,6 +786,8 @@ public sealed partial class MapViewModel(
         // entries is followed by the next instead; see CollectionHunt.
         if (trails.HasArrived(report) && !hunt.Reached()) ClearObjective();
 
+        if (trails.HasSkipped(report)) hunt.Skip();
+
         if (report.State is { } here) hunt.Follow(here, _map);
 
         if (hunt.Version != _drawnHunt) _ = RefreshMarksAsync();
@@ -905,6 +907,9 @@ public sealed partial class MapViewModel(
             Marks = marks;
             Areas = areas;
             DescribeHunt();
+
+            // The card in the game counts too. Nothing goes out when it would say the same.
+            trails.Share(Guide, objective.Chosen, _map, Player);
 
             Changed?.Invoke();
         });

@@ -79,6 +79,7 @@ public sealed partial class MainViewModel : ObservableObject
         _stream.ListenersChanged += () => Dispatcher.UIThread.Post(TuneGamePoll);
 
         _module.Changed += () => Dispatcher.UIThread.Post(ShowModule);
+        _module.SkipAsked += at => _journal.Write("guide", $"objective skipped on map {at.MapId} — the phone hears on its next look");
         _module.Reached += at => _journal.Write("guide", $"objective reached on map {at.MapId} — the phone hears on its next look");
     }
 
@@ -439,7 +440,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         ShowPhone();
 
-        _game.Update(DateTimeOffset.Now, _module.Arrival);
+        _game.Update(DateTimeOffset.Now, _module.Arrival, _module.Skipped);
 
         StartBlishHudIfDue();
         CloseBlishHudIfGameGone();

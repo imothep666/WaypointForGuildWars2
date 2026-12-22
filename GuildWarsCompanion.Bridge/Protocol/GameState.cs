@@ -185,8 +185,13 @@ public readonly record struct Liveness(uint Tick, DateTimeOffset ChangedAt)
 /// says so, gone again as soon as the phone sends a trail or a clear. The phone clears its
 /// objective when this names the one it is guiding to. Null from a bridge older than this.
 /// </param>
+/// <param name="Skipped">
+/// The objective the player pressed SKIP on in the game, for as long as the phone has sent nothing
+/// since. Null from a bridge older than this.
+/// </param>
 public sealed record GameReport(
-    GameState? State, bool IsLive, string Note, string? MapName = null, TrailArrival? Arrived = null)
+    GameState? State, bool IsLive, string Note, string? MapName = null, TrailArrival? Arrived = null,
+    TrailArrival? Skipped = null)
 {
     public static GameReport Nothing(string note) => new(null, false, note);
 
@@ -210,7 +215,7 @@ public sealed record GameReport(
 }
 
 /// <summary>
-/// An objective reached: its map, and where it stands in MumbleLink metres, x and z — the
+/// An objective reached, or skipped: its map, and where it stands in MumbleLink metres, x and z — the
 /// <see cref="GuidedTrail.Target"/> of the trail that led there, less its height.
 /// </summary>
 public sealed record TrailArrival(int MapId, double X, double Z);

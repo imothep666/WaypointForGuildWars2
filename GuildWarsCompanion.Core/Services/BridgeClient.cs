@@ -232,6 +232,13 @@ public sealed class BridgeClient(
 
         var answer = await Ask(found, BridgeProtocol.GuidePath, HttpMethod.Post, GuideWire.Write(trail), ct);
 
+        // The same for a bridge from before the hint and the rest of the card.
+        if (answer.Status == 400 && trail is { HasDetails: true })
+        {
+            trail = trail.Plain();
+            answer = await Ask(found, BridgeProtocol.GuidePath, HttpMethod.Post, GuideWire.Write(trail), ct);
+        }
+
         // A bridge from before the objective's name refuses the whole trail for it; the line in
         // the world matters more than the name on the card.
         if (answer.Status == 400 && trail?.Name is not null)

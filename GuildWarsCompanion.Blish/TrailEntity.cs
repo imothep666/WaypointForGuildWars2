@@ -157,11 +157,17 @@ public sealed partial class TrailEntity : IEntity
     /// <summary>Whether the character has reached it and it is on its way out.</summary>
     public bool HasArrived => _arrivedAt is not null;
 
-    /// <summary>Replaces what is drawn. Called on the game thread; null takes the line away.</summary>
+    /// <summary>
+    /// Replaces what is drawn. Called on the game thread; null takes the line away.
+    ///
+    /// The same objective again is only news for the card, and an arrival under way goes on.
+    /// </summary>
     public void Show(GuidedTrail? trail)
     {
+        if (trail is null || _trail is null || ModuleWire.Objective(trail) != ModuleWire.Objective(_trail))
+            _arrivedAt = null;
+
         _trail = trail;
-        _arrivedAt = null;
     }
 
     public void Update(GameTime gameTime)

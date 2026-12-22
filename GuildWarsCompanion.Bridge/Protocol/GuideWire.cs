@@ -16,13 +16,17 @@ public sealed class GuidedTrail
 {
     public GuidedTrail(
         int mapId, (double X, double Up, double Z) target, IReadOnlyList<(double X, double Up, double Z)> points,
-        bool heightKnown = true, string? name = null)
+        bool heightKnown = true, string? name = null,
+        string? hint = null, string? progress = null, bool canSkip = false)
     {
         MapId = mapId;
         Target = target;
         Points = points;
         HeightKnown = heightKnown;
         Name = name;
+        Hint = hint;
+        Progress = progress;
+        CanSkip = canSkip;
     }
 
     /// <summary>
@@ -32,7 +36,29 @@ public sealed class GuidedTrail
     public string? Name { get; }
 
     /// <summary>The same trail, called <paramref name="name"/>.</summary>
-    public GuidedTrail Named(string? name) => new(MapId, Target, Points, HeightKnown, name);
+    public GuidedTrail Named(string? name) =>
+        new(MapId, Target, Points, HeightKnown, name, Hint, Progress, CanSkip);
+
+    /// <summary>How to get to the objective, or what happens there, where somebody wrote it down.
+    /// Several lines when it is a list.</summary>
+    public string? Hint { get; }
+
+    /// <summary>How far along what the objective belongs to is, in the phone's words: "7 of 21
+    /// found". Null for an objective that is part of nothing.</summary>
+    public string? Progress { get; }
+
+    /// <summary>Whether the phone has another one to go to when this is skipped.</summary>
+    public bool CanSkip { get; }
+
+    /// <summary>Whether it says anything a bridge or module from before the hint would refuse.</summary>
+    public bool HasDetails => Hint is not null || Progress is not null || CanSkip;
+
+    /// <summary>The same trail with <paramref name="hint"/> and the rest for the card.</summary>
+    public GuidedTrail Detailed(string? hint, string? progress, bool canSkip) =>
+        new(MapId, Target, Points, HeightKnown, Name, hint, progress, canSkip);
+
+    /// <summary>The same trail as it was said before there were hints.</summary>
+    public GuidedTrail Plain() => Detailed(null, null, false);
 
     public int MapId { get; }
 
@@ -82,6 +108,11 @@ public sealed class GuidedTrail
 ///
 /// A <c>name</c> line after the map gives the objective's name for the module's card. A bridge
 /// from before it refuses the whole trail, so the phone sends it again without one when refused.
+///
+/// The same goes for the card's details, which came later still: <c>hint</c>, once per line of it,
+/// <c>progress</c>, and <c>skip</c> on its own when there is another objective to skip to. The
+/// phone falls back over a bridge that refuses them, and the bridge leaves them out for a module
+/// that has not said it reads them; see <see cref="ModuleWire.Details"/>.
 /// </summary>
 public static class GuideWire
 {
@@ -105,6 +136,24 @@ public static class GuideWire
 
     private const string NameWord = "name ";
 
+    /// <summary>
+    /// The most of a hint that is sent, in characters over all its lines. Measured on Tekkit's
+    /// All-In-One: half its 1378 hints are under a hundred, and 35 are longer than this.
+    /// </summary>
+    public const int LongestHint = 400;
+
+    /// <summary>The most lines a hint may have: a camp's events are four.</summary>
+    public const int MostHintLines = 8;
+
+    public const int LongestProgress = 60;
+
+    private const string HintWord = "hint ";
+    private const string ProgressWord = "progress ";
+    private const string SkipWord = "skip";
+
+    /// <summary>How many lines a trail can have besides its points.</summary>
+    public const int MostOtherLines = 8 + MostHintLines;
+
     public static string Write(GuidedTrail? path)
     {
         var text = new StringBuilder().Append(Header).Append('\n');
@@ -113,7 +162,14 @@ public static class GuideWire
 
         text.Append("map ").Append(path.MapId.ToString(CultureInfo.InvariantCulture)).Append('\n');
 
-        if (OneLine(path.Name) is { } name) text.Append(NameWord).Append(name).Append('\n');
+        if (OneLine(path.Name, LongestName) is { } name) text.Append(NameWord).Append(name).Append('\n');
+
+        foreach (var hint in HintLines(path.Hint)) text.Append(HintWord).Append(hint).Append('\n');
+
+        if (OneLine(path.Progress, LongestProgress) is { } progress)
+            text.Append(ProgressWord).Append(progress).Append('\n');
+
+        if (path.CanSkip) text.Append(SkipWord).Append('\n');
 
         Point(text.Append("target "), path.Target);
 
@@ -146,6 +202,10 @@ public static class GuideWire
         var points = new List<(double X, double Up, double Z)>();
         var heightKnown = true;
         string? name = null;
+        string? progress = null;
+        var hint = new List<string>();
+        var hintLength = 0;
+        var canSkip = false;
 
         string? line;
 
@@ -161,7 +221,33 @@ public static class GuideWire
                 var said = line.Substring(NameWord.Length);
                 if (said.Length > LongestName) return null;
 
-                name = OneLine(said);
+                name = OneLine(said, LongestName);
+                continue;
+            }
+
+            if (line.StartsWith(HintWord, StringComparison.Ordinal))
+            {
+                var said = line.Substring(HintWord.Length);
+                hintLength += said.Length;
+
+                if (hintLength > LongestHint || hint.Count == MostHintLines) return null;
+
+                if (OneLine(said, LongestHint) is { } one) hint.Add(one);
+                continue;
+            }
+
+            if (line.StartsWith(ProgressWord, StringComparison.Ordinal))
+            {
+                var said = line.Substring(ProgressWord.Length);
+                if (said.Length > LongestProgress) return null;
+
+                progress = OneLine(said, LongestProgress);
+                continue;
+            }
+
+            if (line == SkipWord)
+            {
+                canSkip = true;
                 continue;
             }
 
@@ -204,14 +290,35 @@ public static class GuideWire
         // No points is an objective alone; one point is neither an objective nor a line.
         if (mapId <= 0 || target is not { } place || points.Count == 1) return null;
 
-        return new GuidedTrail(mapId, place, points, heightKnown, name);
+        return new GuidedTrail(
+            mapId, place, points, heightKnown, name,
+            hint.Count == 0 ? null : string.Join("\n", hint), progress, canSkip);
+    }
+
+    /// <summary>A hint as the lines it is sent in, cut where it runs past
+    /// <see cref="LongestHint"/> or <see cref="MostHintLines"/>.</summary>
+    private static List<string> HintLines(string? hint)
+    {
+        var lines = new List<string>();
+        var left = LongestHint;
+
+        foreach (var part in (hint ?? string.Empty).Split('\n'))
+        {
+            if (lines.Count == MostHintLines || left < 2) break;
+            if (OneLine(part, left) is not { } line) continue;
+
+            lines.Add(line);
+            left -= line.Length;
+        }
+
+        return lines;
     }
 
     /// <summary>
-    /// A name as one line of plain text, cut to <see cref="LongestName"/>; null when nothing is left.
+    /// Text as one plain line, cut to <paramref name="longest"/>; null when nothing is left.
     /// Control characters go, so a name cannot start a second line or hide one.
     /// </summary>
-    private static string? OneLine(string? text)
+    private static string? OneLine(string? text, int longest)
     {
         if (text is null) return null;
 
@@ -222,7 +329,7 @@ public static class GuideWire
 
         var line = plain.ToString().Trim();
 
-        if (line.Length > LongestName) line = line.Substring(0, LongestName - 1).TrimEnd() + "…";
+        if (line.Length > longest) line = line.Substring(0, longest - 1).TrimEnd() + "…";
 
         return line.Length == 0 ? null : line;
     }

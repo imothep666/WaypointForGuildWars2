@@ -479,6 +479,8 @@ public sealed partial class CompassViewModel(
         // entries is followed by the next instead; see CollectionHunt.
         if (trails.HasArrived(report) && !hunt.Reached()) ClearObjective();
 
+        if (trails.HasSkipped(report)) hunt.Skip();
+
         if (report.State is not { } state)
         {
             Set(nameof(CharacterLine), CharacterLine, GameText.Note(report), v => CharacterLine = v);

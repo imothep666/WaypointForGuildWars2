@@ -15,6 +15,14 @@ internal static class Words
 
     public static string Arrived => German ? "Angekommen" : "Arrived";
 
+    public static string Skip => German ? "Überspringen" : "Skip";
+
+    public static string SkipAsked => "\u2026";
+
+    public static string SkipUnanswered => German
+        ? "Keine Antwort. Karte oder Kompass auf dem Handy offen?"
+        : "No answer. Is the map or compass open on the phone?";
+
     public static string OtherMap => German ? "Auf einer anderen Karte" : "On another map";
 
     public static string Connected => German
@@ -34,6 +42,6 @@ internal static class Words
         : "Price watches, world bosses and the Waypoint app's other alerts appear in the game instead of on the phone while you play.";
 
     public static string ShowCardWhy => German
-        ? "Name, Entfernung und Höhe des Ziels, das du in der Waypoint-App gewählt hast. Zum Verschieben ziehen."
-        : "The name, distance and height of the objective chosen in the Waypoint app. Drag it to move it.";
+        ? "Name, Entfernung, Höhe und Hinweis zum Ziel, das du in der Waypoint-App gewählt hast. Zum Verschieben ziehen."
+        : "The name, distance, height and hint of the objective chosen in the Waypoint app. Drag it to move it.";
 }

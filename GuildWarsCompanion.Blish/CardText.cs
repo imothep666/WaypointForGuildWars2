@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 
 namespace GuildWarsCompanion.Blish;
@@ -37,4 +38,29 @@ public static class CardText
     /// <summary>"12 m", for beside the arrow that says which way.</summary>
     public static string ClimbText(int climb, CultureInfo? culture = null) =>
         Math.Abs(climb).ToString("0", culture ?? CultureInfo.CurrentCulture) + " m";
+
+    /// <summary>
+    /// A hint broken to fit the card, no more than <paramref name="most"/> lines of it: the card
+    /// lies over the game. Each entry of a list starts with a dot, or two broken ones would read
+    /// as one.
+    /// </summary>
+    public static IReadOnlyList<string> Hint(string? hint, double width, int most, Func<string, double> measure)
+    {
+        var parts = (hint ?? string.Empty).Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        var lines = new List<string>();
+
+        foreach (var part in parts)
+            lines.AddRange(AlertText.Wrap(parts.Length > 1 ? "\u00B7 " + part : part, width, measure));
+
+        if (lines.Count <= most) return lines;
+
+        lines.RemoveRange(most, lines.Count - most);
+
+        var last = lines[most - 1];
+        while (last.Length > 0 && measure(last + "\u2026") > width) last = last.Substring(0, last.Length - 1);
+
+        lines[most - 1] = last.TrimEnd() + "\u2026";
+
+        return lines;
+    }
 }

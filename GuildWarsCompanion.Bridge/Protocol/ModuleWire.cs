@@ -28,7 +28,14 @@ public enum ModuleLineKind
 
     /// <summary>Whether the module will show alerts: "on" or "off" in <see cref="ModuleLine.Text"/>.
     /// Said after the hello and again whenever the player changes it.</summary>
-    Alerts
+    Alerts,
+
+    /// <summary>The module reads a trail's hint, progress and skip. Said after the hello.</summary>
+    Details,
+
+    /// <summary>The player wants the next objective instead of the one named in
+    /// <see cref="ModuleLine.Text"/>. The trail stays until the phone sends another.</summary>
+    Skip
 }
 
 /// <summary>One parsed line. A class rather than a record: this file is compiled into the
@@ -49,7 +56,7 @@ public sealed class ModuleLine
     public int Id { get; }
 
     /// <summary>The token on a hello, the command on an emote, the reason on a busy, the
-    /// objective on an arrived.</summary>
+    /// objective on an arrived or a skip.</summary>
     public string Text { get; }
 
     /// <summary>The line under a notify's title; empty on every other line.</summary>
@@ -75,6 +82,11 @@ public sealed class ModuleLine
 ///   module → bridge   arrived &lt;map&gt; &lt;x&gt; &lt;z&gt;
 ///   bridge → module   notify &lt;title&gt; TAB &lt;detail&gt;
 ///   module → bridge   alerts on   |   alerts off
+///   module → bridge   details
+///   module → bridge   skip &lt;map&gt; &lt;x&gt; &lt;z&gt;
+///
+/// <c>details</c> is the same promise for a trail's hint: a module from before it refuses a trail
+/// that has one, and Blish HUD goes on running the old module after the bridge has updated itself.
 ///
 /// <c>alerts</c> is how the bridge knows a notify will be shown. Until a module has said
 /// <c>alerts on</c> — and one from before alerts never will — the bridge says no module took it,
@@ -146,8 +158,18 @@ public static class ModuleWire
     /// the bridge compares the line it is sent with the one it builds itself, and they match
     /// exactly when they are about the same objective.
     /// </summary>
-    public static string Arrived(GuidedTrail trail) =>
-        $"{ArrivedWord} {trail.MapId.ToString(CultureInfo.InvariantCulture)} " +
+    public static string Arrived(GuidedTrail trail) => $"{ArrivedWord} {Objective(trail)}";
+
+    public const string SkipWord = "skip";
+
+    /// <summary>"skip 1015 1204.5 -8812.1", naming the objective as <see cref="Arrived"/> does.</summary>
+    public static string Skip(GuidedTrail trail) => $"{SkipWord} {Objective(trail)}";
+
+    public const string Details = "details";
+
+    /// <summary>What an objective is known by on this wire: its map, x and z.</summary>
+    public static string Objective(GuidedTrail trail) =>
+        $"{trail.MapId.ToString(CultureInfo.InvariantCulture)} " +
         $"{trail.Target.X.ToString("0.##", CultureInfo.InvariantCulture)} " +
         $"{trail.Target.Z.ToString("0.##", CultureInfo.InvariantCulture)}";
 
@@ -212,6 +234,12 @@ public static class ModuleWire
 
             case ArrivedWord:
                 return rest.Length > 0 ? new ModuleLine(ModuleLineKind.Arrived, 0, rest) : null;
+
+            case SkipWord:
+                return rest.Length > 0 ? new ModuleLine(ModuleLineKind.Skip, 0, rest) : null;
+
+            case Details:
+                return rest.Length == 0 ? new ModuleLine(ModuleLineKind.Details, 0, string.Empty) : null;
 
             case NotifyWord:
                 {

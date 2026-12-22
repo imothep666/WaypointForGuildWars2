@@ -152,6 +152,89 @@ public class GuideWireTests
     }
 
     [Fact]
+    public void The_card_hears_the_hint_the_count_and_whether_it_can_skip()
+    {
+        var text = GuideWire.Write(Trail().Named("Scale #7").Detailed("Behind the fall.\nThen up.", "7 of 21 found", true));
+        var read = GuideWire.Parse(text, out _)!;
+
+        Assert.Equal(("Scale #7", "Behind the fall.\nThen up.", "7 of 21 found", true),
+            (read.Name, read.Hint, read.Progress, read.CanSkip));
+        Assert.Equal(3, read.Points.Count);
+        Assert.False(read.Plain().HasDetails);
+        Assert.Equal("Scale #7", read.Plain().Name);
+    }
+
+    [Fact]
+    public void A_trail_without_details_reads_as_it_did_before_them()
+    {
+        var text = GuideWire.Write(Trail().Named("Chest"));
+
+        Assert.DoesNotContain("hint", text);
+        Assert.DoesNotContain("progress", text);
+        Assert.DoesNotContain("skip", text);
+        Assert.False(GuideWire.Parse(text, out _)!.HasDetails);
+    }
+
+    /// <summary>A pack's hint is somebody else's text, on its way into the game.</summary>
+    [Theory]
+    [InlineData("clear")]
+    [InlineData("a\nclear\nend\np 9 9 9")]
+    [InlineData("a\r\np 9 9 9")]
+    [InlineData("\n\n \n")]
+    public void A_hint_cannot_be_anything_but_a_hint(string hint)
+    {
+        var read = GuideWire.Parse(GuideWire.Write(Trail().Detailed(hint, "a\nskip", false)), out var clear)!;
+
+        Assert.False(clear);
+        Assert.Equal(3, read.Points.Count);
+        Assert.False(read.CanSkip);
+    }
+
+    [Fact]
+    public void A_long_hint_is_cut_on_the_way_out_and_refused_on_the_way_in()
+    {
+        var most = string.Join('\n', Enumerable.Repeat(new string('ä', 90), 20));
+
+        foreach (var hint in new[] { new string('a', 1300), most, string.Join('\n', Enumerable.Repeat("a", 30)) })
+        {
+            var text = GuideWire.Write(Trail().Detailed(hint, new string('b', 200), true));
+            var read = GuideWire.Parse(text, out _)!;
+
+            Assert.True(read.Hint!.Replace("\n", "").Length <= GuideWire.LongestHint);
+            Assert.True(read.Hint.Split('\n').Length <= GuideWire.MostHintLines);
+            Assert.All(text.Split('\n'), line => Assert.True(line.Length < ModuleWire.MaxLine));
+        }
+
+        const string head = GuideWire.Header + "\nmap 1015\ntarget 1 2 3\n";
+        Assert.Null(GuideWire.Parse(head + "hint " + new string('a', GuideWire.LongestHint + 1) + "\n", out _));
+        Assert.Null(GuideWire.Parse(head + string.Concat(Enumerable.Repeat("hint a\n", 9)), out _));
+        Assert.Null(GuideWire.Parse(head + "progress " + new string('a', 61) + "\n", out _));
+    }
+
+    /// <summary>The longest trail with the longest hint still fits in one request to the bridge.</summary>
+    [Fact]
+    public void The_fullest_trail_fits_the_bridge()
+    {
+        var points = Enumerable.Range(0, GuideWire.MostPoints).Select(i => (-1000.25 - i, -100.25, -1000.25 - i)).ToList();
+        var text = GuideWire.Write(new GuidedTrail(1015, (-1000.25, -100.25, -1000.25), points, true,
+            new string('ä', 80), new string('ä', 400), new string('ä', 60), true));
+
+        Assert.NotNull(GuideWire.Parse(text, out _));
+        Assert.InRange(System.Text.Encoding.UTF8.GetByteCount(text), 0, BridgeProtocol.MaxRequestBytes - 1024);
+        Assert.True(text.Split('\n').Length <= GuideWire.MostPoints + GuideWire.MostOtherLines);
+    }
+
+    [Fact]
+    public void A_skip_names_its_objective_as_an_arrival_does()
+    {
+        var line = ModuleWire.Parse(ModuleWire.Skip(Trail()))!;
+
+        Assert.Equal((ModuleLineKind.Skip, "1015 310.5 -300.25"), (line.Kind, line.Text));
+        Assert.Equal(line.Text, ModuleWire.Parse(ModuleWire.Arrived(Trail()))!.Text);
+        Assert.Equal(ModuleLineKind.Details, ModuleWire.Parse(ModuleWire.Details)!.Kind);
+    }
+
+    [Fact]
     public void The_module_link_marks_where_a_trail_starts_and_ends()
     {
         Assert.Equal(ModuleLineKind.Trail, ModuleWire.Parse(ModuleWire.Trail)!.Kind);
@@ -233,10 +316,10 @@ public class TrailForGameTests
     private static CompassTarget Target(double x = 300, double y = -100) =>
         new("Picaroon Scratch", TargetKind.Landmark, 1015, "The Silverwastes", x, y);
 
-    private static (TrailShare Share, FakeNetwork Network) Build(bool refusesNames = false)
+    private static (TrailShare Share, FakeNetwork Network) Build(bool refusesNames = false, bool refusesDetails = false)
     {
         var secret = BridgeProtocol.NewPairingSecret();
-        var desk = new FakePc("DESKID", "Desktop", secret, "192.168.1.20:47623") { RefusesNames = refusesNames };
+        var desk = new FakePc("DESKID", "Desktop", secret, "192.168.1.20:47623") { RefusesNames = refusesNames, RefusesDetails = refusesDetails };
         var network = new FakeNetwork().With(desk);
         var known = new KnownBridges(new MemoryBridgeStore());
         var journal = new Journal(Path.Combine(Path.GetTempPath(), "gw2-bridge-tests.log"));
@@ -355,6 +438,57 @@ public class TrailForGameTests
     }
 
     [Fact]
+    public void The_hint_goes_out_with_the_trail_and_with_the_objective_alone()
+    {
+        var target = Target() with { Hint = "Behind the fall." };
+
+        var (share, network) = Build();
+        share.Share(TrailGuide.Find([Around([400, 399, 398, 397, 380])], 300, -100), target, Silverwastes, (0, 0));
+        Assert.Equal("Behind the fall.", LastGuide(network)!.Hint);
+
+        (share, network) = Build();
+        share.Share(null, target, Silverwastes, (0, 0));
+        Assert.Equal("Behind the fall.", LastGuide(network)!.Hint);
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 3)]
+    public void A_bridge_from_before_hints_still_gets_the_trail(bool norNames, int asked)
+    {
+        var (share, network) = Build(norNames, refusesDetails: true);
+
+        share.Share(TrailGuide.Find([Around([400, 399, 398, 397, 380])], 300, -100),
+            Target() with { Hint = "Behind the fall." }, Silverwastes, (0, 0));
+
+        var sent = LastGuide(network)!;
+
+        Assert.False(sent.HasDetails);
+        Assert.Equal(norNames ? null : "Picaroon Scratch", sent.Name);
+        Assert.NotEmpty(sent.Points);
+        Assert.Equal(asked, Sent(network));
+    }
+
+    [Fact]
+    public void A_skip_is_heard_once_and_the_trail_stays_until_the_next()
+    {
+        var (share, network) = Build();
+        share.Share(null, Target() with { Hint = "Here." }, Silverwastes, (0, 0));
+
+        var at = LastGuide(network)!.Target;
+        var report = new GameReport(null, true, string.Empty, Skipped: new TrailArrival(1015, at.X, at.Z));
+
+        Assert.False(share.HasArrived(report));
+        Assert.True(share.HasSkipped(report));
+        Assert.False(share.HasSkipped(report));
+        Assert.Equal(1, Sent(network));
+
+        // The next one's: the old word no longer names what is out.
+        share.Share(null, Target(200, -100), Silverwastes, (0, 0));
+        Assert.False(share.HasSkipped(report));
+    }
+
+    [Fact]
     public void An_objective_with_no_trail_goes_to_the_game_alone()
     {
         var (share, network) = Build();
@@ -452,6 +586,11 @@ public class TrailForGameTests
         Assert.Equal(new TrailArrival(1015, 1204.5, -8812.1), JsonSerializer.Deserialize(json, BridgeJson.Default.GameReport)!.Arrived);
 
         // And a report from a bridge older than arrivals reads as none.
-        Assert.Null(JsonSerializer.Deserialize("{\"State\":null,\"IsLive\":true,\"Note\":\"\"}", BridgeJson.Default.GameReport)!.Arrived);
+        var old = JsonSerializer.Deserialize("{\"State\":null,\"IsLive\":true,\"Note\":\"\"}", BridgeJson.Default.GameReport)!;
+        Assert.Null(old.Arrived);
+        Assert.Null(old.Skipped);
+
+        var skipped = JsonSerializer.Serialize(report with { Skipped = report.Arrived }, BridgeJson.Default.GameReport);
+        Assert.Equal(report.Arrived, JsonSerializer.Deserialize(skipped, BridgeJson.Default.GameReport)!.Skipped);
     }
 }

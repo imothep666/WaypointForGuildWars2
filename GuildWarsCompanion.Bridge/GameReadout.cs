@@ -43,9 +43,10 @@ public sealed class GameReadout : IDisposable
 
     /// <param name="arrived">The objective the Blish HUD module last reported reached, carried to
     /// the phone in the report; see <see cref="GameReport.Arrived"/>.</param>
-    public void Update(DateTimeOffset now, TrailArrival? arrived = null)
+    /// <param name="skipped">The one it last reported skipped; see <see cref="GameReport.Skipped"/>.</param>
+    public void Update(DateTimeOffset now, TrailArrival? arrived = null, TrailArrival? skipped = null)
     {
-        var report = _watch.Poll(now) with { Arrived = arrived };
+        var report = _watch.Poll(now) with { Arrived = arrived, Skipped = skipped };
 
         // Encoded before it becomes the current report: one that cannot be encoded must never be
         // what the stream sends, or every connection breaks on it until something replaces it.

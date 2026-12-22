@@ -42,6 +42,17 @@ public sealed class CollectionHunt(
     private readonly HashSet<int> _done = [];
     private readonly HashSet<int> _reached = [];
 
+    /// <summary>Passed over in the game. Unlike the reached ones they come round again, once
+    /// nothing else is left on the map.</summary>
+    private readonly HashSet<int> _skipped = [];
+
+    /// <summary>The objective that is over with, for the next report to replace. By reference,
+    /// so that one chosen by hand is never taken for it, reached before or not.</summary>
+    private CompassTarget? _spent;
+
+    /// <summary>How many entries the collection has in all.</summary>
+    private int _total;
+
     /// <summary>One target per place for as long as the hunt lasts. The screens tell the chosen
     /// mark by reference, and a new object on every load would leave it drawn twice.</summary>
     private readonly Dictionary<StoredPlace, CompassTarget> _targets = [];
@@ -76,7 +87,8 @@ public sealed class CollectionHunt(
     /// Starts on a collection, in place of whatever was being gathered or walked towards.
     /// </summary>
     /// <param name="missing">The entries still wanted: their bit and their name.</param>
-    public void Start(int achievement, string title, IReadOnlyDictionary<int, string> missing)
+    /// <param name="total">How many entries it has, found ones too.</param>
+    public void Start(int achievement, string title, IReadOnlyDictionary<int, string> missing, int total)
     {
         lock (_gate)
         {
@@ -86,6 +98,7 @@ public sealed class CollectionHunt(
             Title = title;
             _places = [.. markers.Places(achievement).Where(place => missing.ContainsKey(place.Bit))];
             _names = Distinct(missing);
+            _total = total;
             _due = true;
             _asked = _time.GetUtcNow();
             Version++;
@@ -158,16 +171,60 @@ public sealed class CollectionHunt(
     }
 
     /// <summary>
+    /// How far along the gathering is, for an objective that is part of it: "7 of 21 found". Null
+    /// for any other.
+    /// </summary>
+    public string? Progress(CompassTarget target)
+    {
+        lock (_gate)
+        {
+            if (Region is not null)
+                return !ReferenceEquals(target, _camp) && target.Kind != TargetKind.Event ? null
+                    : EventsLeft == 1 ? L.T("1 more event")
+                    : L.F("{0} more events", EventsLeft);
+
+            return Bit(target) is null
+                ? null
+                : L.F("{0} of {1} found", _total - _names.Keys.Count(bit => !_done.Contains(bit)), _total);
+        }
+    }
+
+    /// <summary>Whether another entry on this map could take the objective's place.</summary>
+    public bool CanSkip(CompassTarget target, MapInfo map)
+    {
+        lock (_gate)
+            return Bit(target) is { } bit &&
+                   Missing(map).Any(found => found.Bit != bit && !_reached.Contains(found.Bit));
+    }
+
+    /// <summary>
+    /// The player passed the objective over in the game. <see cref="Follow"/> chooses the nearest
+    /// of the others; this one's mark stays, and its turn comes again after them.
+    /// </summary>
+    public void Skip()
+    {
+        if (objective.Chosen is not { } chosen || Bit(chosen) is not { } bit) return;
+
+        lock (_gate)
+        {
+            _skipped.Add(bit);
+            _spent = chosen;
+            _due = true;
+        }
+    }
+
+    /// <summary>
     /// The game says the objective has been reached. True when it was one of this collection's, and
     /// the next is then this class's to choose; see <see cref="Follow"/>.
     /// </summary>
     public bool Reached()
     {
-        if (Bit(objective.Chosen) is not { } bit) return false;
+        if (objective.Chosen is not { } chosen || Bit(chosen) is not { } bit) return false;
 
         lock (_gate)
         {
             _reached.Add(bit);
+            _spent = chosen;
             _due = true;
         }
 
@@ -198,17 +255,27 @@ public sealed class CollectionHunt(
         {
             if (!_due) return;
 
-            var bit = Bit(chosen);
-            var spent = bit is { } was && (_reached.Contains(was) || _done.Contains(was));
-
-            if (chosen is not null && !spent)
+            if (chosen is not null && !ReferenceEquals(chosen, _spent))
             {
                 _due = false;
                 return;
             }
 
-            next = Missing(map)
-                .Where(found => !_reached.Contains(found.Bit))
+            var left = Missing(map).Where(found => !_reached.Contains(found.Bit)).ToList();
+
+            // All passed over: round again, from the nearest but the one just skipped.
+            if (left.Count > 0 && left.All(found => _skipped.Contains(found.Bit)))
+            {
+                var last = Bit(_spent);
+
+                _skipped.Clear();
+                if (last is { } just && left.Any(found => found.Bit != just)) _skipped.Add(just);
+            }
+
+            _spent = null;
+
+            next = left
+                .Where(found => !_skipped.Contains(found.Bit))
                 .Select(found => found.Target)
                 .MinBy(target => Bearing.Distance(here.PlayerX, here.PlayerY, target.X, target.Y));
 
@@ -255,7 +322,11 @@ public sealed class CollectionHunt(
 
         if (_done.Count == before && !finished) return false;
 
-        if (Bit(objective.Chosen) is { } bit && _done.Contains(bit)) _due = true;
+        if (objective.Chosen is { } chosen && Bit(chosen) is { } bit && _done.Contains(bit))
+        {
+            _spent = chosen;
+            _due = true;
+        }
 
         Version++;
 
@@ -303,6 +374,9 @@ public sealed class CollectionHunt(
         _names = new Dictionary<int, string>();
         _done.Clear();
         _reached.Clear();
+        _skipped.Clear();
+        _spent = null;
+        _total = 0;
         _targets.Clear();
         _eventTargets.Clear();
         _counted = 0;

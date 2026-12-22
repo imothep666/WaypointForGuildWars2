@@ -60,6 +60,10 @@ public sealed class ModuleLink(string cardPath) : IDisposable
     /// </summary>
     public TrailArrival? Arrival { get; private set; }
 
+    /// <summary>The objective the player last pressed SKIP on in the game, or null: carried to the
+    /// phone and cleared the same way as <see cref="Arrival"/>.</summary>
+    public TrailArrival? Skipped { get; private set; }
+
     /// <summary>Raised on a module arriving or leaving, from a socket thread.</summary>
     public event Action? Changed;
 
@@ -216,6 +220,23 @@ public sealed class ModuleLink(string cardPath) : IDisposable
                     continue;
                 }
 
+                if (line.Kind == ModuleLineKind.Skip)
+                {
+                    Skip(line.Text);
+                    continue;
+                }
+
+                if (line.Kind == ModuleLineKind.Details)
+                {
+                    connection.TakesDetails = true;
+
+                    // It has been handed the trail already, without them.
+                    if (_trail is { } plain && GuideWire.Parse(plain, out _) is { HasDetails: true })
+                        await SendTrailAsync(connection, plain);
+
+                    continue;
+                }
+
                 if (line.Kind == ModuleLineKind.Alerts)
                 {
                     _alerts = line.Text == "on";
@@ -264,6 +285,7 @@ public sealed class ModuleLink(string cardPath) : IDisposable
     {
         _trail = guideText;
         Arrival = null;
+        Skipped = null;
 
         Connection? to;
         lock (_gate) to = _current;
@@ -278,14 +300,27 @@ public sealed class ModuleLink(string cardPath) : IDisposable
     /// </summary>
     private void Arrive(string objective)
     {
-        if (GuideWire.Parse(_trail, out _) is not { } trail ||
-            ModuleWire.Arrived(trail) != $"{ModuleWire.ArrivedWord} {objective}")
-            return;
+        if (GuideWire.Parse(_trail, out _) is not { } trail || ModuleWire.Objective(trail) != objective) return;
 
         _trail = GuideWire.Write(null);
         Arrival = new TrailArrival(trail.MapId, trail.Target.X, trail.Target.Z);
 
         Reached?.Invoke(Arrival);
+    }
+
+    /// <summary>
+    /// SKIP pressed in the game. Believed on the same terms as an arrival, but the trail is kept:
+    /// it stands until the phone, which knows what comes next, sends another.
+    /// </summary>
+    private void Skip(string objective)
+    {
+        if (GuideWire.Parse(_trail, out _) is not { CanSkip: true } trail ||
+            ModuleWire.Objective(trail) != objective)
+            return;
+
+        Skipped = new TrailArrival(trail.MapId, trail.Target.X, trail.Target.Z);
+
+        SkipAsked?.Invoke(Skipped);
     }
 
     /// <summary>
@@ -303,10 +338,17 @@ public sealed class ModuleLink(string cardPath) : IDisposable
     /// <summary>Raised when the module reports an objective reached, from a socket thread.</summary>
     public event Action<TrailArrival>? Reached;
 
+    /// <summary>Raised when the module reports one skipped, from a socket thread.</summary>
+    public event Action<TrailArrival>? SkipAsked;
+
     /// <summary>The block in one go, under the write lock, so an emote cannot land in the middle
     /// of a trail and be read as a point.</summary>
     private async Task<bool> SendTrailAsync(Connection to, string guideText)
     {
+        // A module from before the hint would refuse the whole trail for it.
+        if (!to.TakesDetails && GuideWire.Parse(guideText, out _) is { HasDetails: true } detailed)
+            guideText = GuideWire.Write(detailed.Plain());
+
         await _writing.WaitAsync();
 
         try
@@ -391,6 +433,9 @@ public sealed class ModuleLink(string cardPath) : IDisposable
         public StreamReader Reader { get; }
 
         public StreamWriter Writer { get; }
+
+        /// <summary>Whether this module has said it reads a trail's hint, progress and skip.</summary>
+        public volatile bool TakesDetails;
 
         public void Dispose() => _client.Dispose();
     }

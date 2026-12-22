@@ -57,7 +57,7 @@ public sealed class CollectionHuntTests : IDisposable
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
     private void Start() => _hunt.Start(Scales, "Skyscale Scales",
-        new Dictionary<int, string> { [0] = "Scale", [1] = "Scale", [2] = "Green Scale" });
+        new Dictionary<int, string> { [0] = "Scale", [1] = "Scale", [2] = "Green Scale" }, 21);
 
     /// <summary>The character standing this many metres east of the first scale.</summary>
     private static GameState At(double metres, int map = 15)
@@ -227,6 +227,109 @@ public sealed class CollectionHuntTests : IDisposable
         _hunt.Follow(At(0), Map);
 
         Assert.Null(_objective.Chosen);
+    }
+
+    // --- passed over in the game ----------------------------------------------
+
+    [Fact]
+    public void Skipping_brings_the_next_nearest_and_the_first_comes_round_again()
+    {
+        Start();
+        var names = new List<string?>();
+
+        for (var i = 0; i < 5; i++)
+        {
+            _hunt.Follow(At(0), Map);
+            names.Add(_objective.Chosen?.Name);
+            _hunt.Skip();
+        }
+
+        // Round again from the nearest, and never the one just skipped.
+        Assert.Equal(["Scale #1", "Scale #2", "Green Scale", "Scale #1", "Scale #2"], names);
+        Assert.Equal(3, _hunt.LeftOn(Map));
+    }
+
+    [Fact]
+    public void A_reached_entry_does_not_come_round_again()
+    {
+        Start();
+        _hunt.Follow(At(0), Map);
+        _hunt.Reached();
+        _hunt.Follow(At(0), Map);
+        _hunt.Skip();
+        _hunt.Follow(At(0), Map);
+        Assert.Equal("Green Scale", _objective.Chosen?.Name);
+
+        _hunt.Skip();
+        _hunt.Follow(At(0), Map);
+        Assert.Equal("Scale #2", _objective.Chosen?.Name);
+    }
+
+    [Fact]
+    public void There_is_only_a_skip_while_there_is_another_to_go_to()
+    {
+        Start();
+        var marks = _hunt.OnMap(Map);
+        Assert.True(_hunt.CanSkip(marks[0], Map));
+
+        // Two found: the last has nowhere to skip to.
+        _hunt.Learn(new AccountAchievement(Scales, 2, 3, false, 0, [1, 2]));
+        Assert.False(_hunt.CanSkip(marks[0], Map));
+
+        Assert.False(_hunt.CanSkip(new CompassTarget("Farm", TargetKind.Heart, 15, "Queensdale", 1, 1), Map));
+    }
+
+    [Fact]
+    public void Skipping_leaves_an_objective_chosen_by_hand_alone()
+    {
+        Start();
+        var own = new CompassTarget("Farm", TargetKind.Heart, 15, "Queensdale", 1, 1);
+        _objective.Choose(own);
+        _hunt.Follow(At(0), Map);
+
+        _hunt.Skip();
+        _hunt.Follow(At(0), Map);
+
+        Assert.Same(own, _objective.Chosen);
+    }
+
+    /// <summary>With everything reached, going back for one that was missed used to clear it on
+    /// the next report.</summary>
+    [Fact]
+    public void A_reached_entry_can_be_chosen_again_by_hand()
+    {
+        Start();
+
+        for (var i = 0; i < 3; i++)
+        {
+            _hunt.Follow(At(0), Map);
+            _hunt.Reached();
+        }
+
+        _hunt.Follow(At(0), Map);
+        Assert.Null(_objective.Chosen);
+
+        // The last one reached, which is the hardest to tell from being over with.
+        var missed = _hunt.OnMap(Map)[2];
+        _objective.Choose(missed);
+        _hunt.Follow(At(0), Map);
+        _hunt.Follow(At(0), Map);
+
+        Assert.Same(missed, _objective.Chosen);
+    }
+
+    [Fact]
+    public void It_says_how_far_along_the_collection_is()
+    {
+        Start();
+        var marks = _hunt.OnMap(Map);
+        Assert.Equal("18 of 21 found", _hunt.Progress(marks[0]));
+
+        // The account's list has the ones found before the hunt too.
+        _hunt.Learn(new AccountAchievement(Scales, 5, 21, false, 0, [1, 5, 6, 7, 8]));
+        Assert.Equal("19 of 21 found", _hunt.Progress(marks[0]));
+
+        Assert.Null(_hunt.Progress(new CompassTarget("Farm", TargetKind.Heart, 15, "Queensdale", 1, 1)));
     }
 
     /// <summary>The map on screen is not always the one the character is on.</summary>

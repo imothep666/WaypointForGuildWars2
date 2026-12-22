@@ -39,7 +39,8 @@ public sealed class MapViewModelTests : IDisposable
     private const double Density = 3;
 
     private static readonly MapInfo QueensdaleMap = new(
-        Queensdale, "Queensdale", 4, 1, 1, [[42624, 28032], [46208, 30464]], Type: "Public");
+        Queensdale, "Queensdale", 4, 1, 1, [[42624, 28032], [46208, 30464]], Type: "Public",
+        MapRect: [[-43008, -27648], [43008, 30720]]);
 
     /// <summary>The middle of Queensdale, where a map with nobody on it is centred.</summary>
     private const double MiddleX = 44416;
@@ -94,7 +95,7 @@ public sealed class MapViewModelTests : IDisposable
             new CompassTargets(client, markers, cache, _hunt), client, cache,
             new Gw2Tiles(new Decoder(), environment, _api, _ => Task.CompletedTask),
             new MapIcons(client, new Decoder(), environment), _objective, journal, markers,
-            new TrailShare(new BridgeClient(network, finder, journal)), _choices,
+            new TrailShare(new BridgeClient(network, finder, journal), _hunt), _choices,
             new MapCatalogue(client, cache), _hunt, new Navigator(), new Inline());
     }
 
@@ -447,7 +448,7 @@ public sealed class MapViewModelTests : IDisposable
         await PinnedAsync();
         Assert.False(_map.HasHunt);
 
-        _hunt.Start(4707, "Skyscale Scales", new Dictionary<int, string> { [0] = "Scale" });
+        _hunt.Start(4707, "Skyscale Scales", new Dictionary<int, string> { [0] = "Scale" }, 1);
         _map.Apply(Playing(Queensdale, 44500, 29300));
         await Until(() => _map.HasHunt);
 
@@ -457,6 +458,40 @@ public sealed class MapViewModelTests : IDisposable
 
         Assert.False(_map.HasHunt);
         Assert.Contains(_map.Marks, mark => mark.Name == Waypoint.Name);
+    }
+
+    /// <summary>SKIP on the card in the game, from the bridge's report to the next objective.</summary>
+    [Fact]
+    public async Task Skipping_in_the_game_moves_the_objective_on()
+    {
+        Directory.CreateDirectory(Path.Combine(_folder, "markers"));
+        File.WriteAllText(Path.Combine(_folder, "markers", "packs.tsv"), MarkerIndex.Write(
+            [new MarkerPackRecord("a", "https://example.org/a.taco", "A", "", "", 0, 0, 0, 7, 0)]));
+        File.WriteAllText(Path.Combine(_folder, "markers", "a.places"), CollectionPlaces.Write(
+        [
+            new StoredPlace(4707, 0, Queensdale, 0, 0, 12, "Scale", "On a ledge."),
+            new StoredPlace(4707, 1, Queensdale, 100, 0, 12, "Scale", "In a cave.")
+        ]));
+
+        await PinnedAsync();
+
+        _hunt.Start(4707, "Skyscale Scales", new Dictionary<int, string> { [0] = "First", [1] = "Second" }, 21);
+        _map.Apply(Playing(Queensdale, 44500, 29300));
+
+        var first = _objective.Chosen!;
+        var other = first.Name == "First" ? "Second" : "First";
+        Assert.Equal(first.Hint, _map.ObjectiveHint);
+
+        var (x, z) = MapSpace.ToMetres(
+            first.X, first.Y, QueensdaleMap.MapArea!.Value, QueensdaleMap.ContinentArea!.Value);
+        var skipped = Playing(Queensdale, 44500, 29300) with { Skipped = new TrailArrival(Queensdale, x, z) };
+
+        // Said until the phone sends the next one, and heard once.
+        _map.Apply(skipped);
+        Assert.Equal(other, _objective.Chosen?.Name);
+
+        _map.Apply(skipped);
+        Assert.Equal(other, _objective.Chosen?.Name);
     }
 
     /// <summary>Queensdale is given one of its own, stored before areas were read: the map asks once

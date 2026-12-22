@@ -33,8 +33,12 @@
         <Compile Include="..\GuildWarsCompanion.Bridge\Protocol\BlishHudInstall.cs" Link="Logic\BlishHudInstall.cs" />
         <Compile Include="..\GuildWarsCompanion.Bridge\Protocol\ModuleWire.cs" Link="Logic\ModuleWire.cs" />
         <Compile Include="..\GuildWarsCompanion.Bridge\Protocol\TrailAhead.cs" Link="Logic\TrailAhead.cs" />
-        <!-- The Blish HUD module's pieces with no Blish HUD in them: the numbers on its card, and
-             how an alert's words are broken into lines. -->
+        <!-- The bridge's end of the module link, sockets and all: loopback only, and who is sent
+             what depends on what the module at the other end has said. -->
+        <Compile Include="..\GuildWarsCompanion.Bridge\ModuleLink.cs" Link="Logic\ModuleLink.cs" />
+        <!-- The Blish HUD module's pieces with no Blish HUD in them: the numbers on its card, how
+             an alert's words are broken into lines, and what SKIP says. -->
+        <Compile Include="..\GuildWarsCompanion.Blish\SkipButton.cs" Link="Logic\SkipButton.cs" />
         <Compile Include="..\GuildWarsCompanion.Blish\CardText.cs" Link="Logic\CardText.cs" />
         <Compile Include="..\GuildWarsCompanion.Blish\AlertText.cs" Link="Logic\AlertText.cs" />
     </ItemGroup>

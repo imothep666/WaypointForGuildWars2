@@ -82,6 +82,9 @@ public sealed class FakePc(string id, string name, string secret, string address
     /// <summary>A bridge from before the objective's name, which refuses a trail that has one.</summary>
     public bool RefusesNames { get; set; }
 
+    /// <summary>One from after the name and before the hint.</summary>
+    public bool RefusesDetails { get; set; }
+
     /// <summary>What this PC will actually prove with — a reinstall changes it and not the id.</summary>
     public string? ProvesWith { get; set; }
 
@@ -177,7 +180,9 @@ public sealed class FakeNetwork : IBridgeTransport, IBridgeDiscovery
 
         if (BridgeProtocol.PathIs(uri.AbsolutePath, BridgeProtocol.GuidePath))
             return Task.FromResult(new BridgeResponse(
-                found.RefusesNames && body?.Contains("\nname ") == true ? 400 : 204, string.Empty, null));
+                found.RefusesNames && body?.Contains("\nname ") == true ||
+                (found.RefusesNames || found.RefusesDetails) && GuideWire.Parse(body, out _) is { HasDetails: true }
+                    ? 400 : 204, string.Empty, null));
 
         if (BridgeProtocol.PathIs(uri.AbsolutePath, BridgeProtocol.EmotePath))
             return Task.FromResult(new BridgeResponse(found.EmoteStatus ?? 400, string.Empty, null));
